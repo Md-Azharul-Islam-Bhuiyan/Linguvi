@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "custom-vllm-plugin"
+version = "0.1.0"
+description = "Out-of-tree vLLM plugin for custom generative architectures with Punica/SGMV Multi-LoRA"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.2.0",
+]
+
+[project.entry-points."vllm.general_plugins"]
+register_custom_models = "custom_vllm_plugin:register"

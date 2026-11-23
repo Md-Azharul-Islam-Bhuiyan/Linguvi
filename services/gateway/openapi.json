@@ -1,0 +1,1440 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AI Academic Integrity & Controllable Rewriting Platform Gateway",
+    "description": "Decoupled Four-Engine Academic Integrity & Controllable Rewriting Platform powered by Custom AI Models.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "Telemetry"
+        ],
+        "summary": "Health Check",
+        "operationId": "health_check_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/models": {
+      "get": {
+        "tags": [
+          "Telemetry"
+        ],
+        "summary": "Health Models",
+        "description": "Returns loaded custom model artifact hashes, backend type, and calibration version.",
+        "operationId": "health_models_health_models_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthModelsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/documents/ingest": {
+      "post": {
+        "tags": [
+          "Ingestion"
+        ],
+        "summary": "Ingest Document",
+        "description": "Multipart document ingestion returning raw text, normalized text, sentence offsets,\n\nstructural exclusion masks, and Tiptap 3 document node tree.",
+        "operationId": "ingest_document_v1_documents_ingest_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_ingest_document_v1_documents_ingest_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentIngestResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/plagiarism/check": {
+      "post": {
+        "tags": [
+          "Plagiarism"
+        ],
+        "summary": "Start Plagiarism Check",
+        "description": "Initiates an asynchronous Turnitin-grade plagiarism scan returning a job_id.",
+        "operationId": "start_plagiarism_check_v1_plagiarism_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlagiarismCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobStatusResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "Plagiarism"
+        ],
+        "summary": "Get Job Status",
+        "description": "Polls status and auditable similarity report for a plagiarism job.",
+        "operationId": "get_job_status_v1_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobStatusResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/jobs/{job_id}/stream": {
+      "get": {
+        "tags": [
+          "Plagiarism"
+        ],
+        "summary": "Stream Job Progress",
+        "description": "SSE stream emitting live job progress and final report payload.",
+        "operationId": "stream_job_progress_v1_jobs__job_id__stream_get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ai-detect/analyze": {
+      "post": {
+        "tags": [
+          "AI Detector"
+        ],
+        "summary": "Analyze Ai Writing",
+        "description": "Calibrated AI detection with qualifying prose gate and 1%-19% asterisk suppression.",
+        "operationId": "analyze_ai_writing_v1_ai_detect_analyze_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIDetectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIDetectResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/paraphrase/rewrite": {
+      "post": {
+        "tags": [
+          "Paraphraser"
+        ],
+        "summary": "Rewrite Paraphrase",
+        "description": "Multi-mode controllable paraphrasing with Freeze Words and NLI factual gate.",
+        "operationId": "rewrite_paraphrase_v1_paraphrase_rewrite_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParaphraseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParaphraseResponseDTO"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/paraphrase/stream": {
+      "post": {
+        "tags": [
+          "Paraphraser"
+        ],
+        "summary": "Stream Paraphrase",
+        "description": "Live SSE token stream for multi-mode paraphraser.",
+        "operationId": "stream_paraphrase_v1_paraphrase_stream_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParaphraseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/humanize/rewrite": {
+      "post": {
+        "tags": [
+          "Humanizer"
+        ],
+        "summary": "Rewrite Humanize",
+        "description": "Cadence, syntactic diversity, and positive burstiness rewriter with NLI gate.",
+        "operationId": "rewrite_humanize_v1_humanize_rewrite_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HumanizeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HumanizeResponseDTO"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/humanize/stream": {
+      "post": {
+        "tags": [
+          "Humanizer"
+        ],
+        "summary": "Stream Humanize",
+        "description": "Live SSE token stream for stylistic humanizer.",
+        "operationId": "stream_humanize_v1_humanize_stream_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HumanizeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/thesaurus/suggest": {
+      "post": {
+        "tags": [
+          "Thesaurus"
+        ],
+        "summary": "Suggest Synonyms",
+        "description": "Interactive sub-50ms contextual drop-down thesaurus.",
+        "operationId": "suggest_synonyms_v1_thesaurus_suggest_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ThesaurusRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThesaurusResponseDTO"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/documents/{document_id}": {
+      "delete": {
+        "tags": [
+          "Compliance"
+        ],
+        "summary": "Delete Document Gdpr",
+        "description": "GDPR Art. 17 cascading hard deletion across DB, object storage, Qdrant, and Winnowing shards.",
+        "operationId": "delete_document_gdpr_v1_documents__document_id__delete",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GDPRDeleteResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AIDetectRequest": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "normalized_text": {
+            "type": "string",
+            "title": "Normalized Text"
+          },
+          "sentences": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Sentences"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "normalized_text"
+        ],
+        "title": "AIDetectRequest"
+      },
+      "AIDetectResponse": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "display_score": {
+            "type": "string",
+            "title": "Display Score"
+          },
+          "raw_ai_percentage": {
+            "type": "integer",
+            "title": "Raw Ai Percentage"
+          },
+          "document_label": {
+            "type": "string",
+            "title": "Document Label"
+          },
+          "conformal_alpha": {
+            "type": "number",
+            "title": "Conformal Alpha",
+            "default": 0.01
+          },
+          "qualifying_word_count": {
+            "type": "integer",
+            "title": "Qualifying Word Count"
+          },
+          "is_prose_qualified": {
+            "type": "boolean",
+            "title": "Is Prose Qualified"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "asterisk_suppressed": {
+            "type": "boolean",
+            "title": "Asterisk Suppressed"
+          },
+          "reliability_band": {
+            "type": "string",
+            "title": "Reliability Band"
+          },
+          "segment_spans": {
+            "items": {
+              "$ref": "#/components/schemas/AISegmentDTO"
+            },
+            "type": "array",
+            "title": "Segment Spans"
+          },
+          "human_review_disclaimer": {
+            "type": "string",
+            "title": "Human Review Disclaimer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "display_score",
+          "raw_ai_percentage",
+          "document_label",
+          "qualifying_word_count",
+          "is_prose_qualified",
+          "status",
+          "asterisk_suppressed",
+          "reliability_band",
+          "segment_spans",
+          "human_review_disclaimer"
+        ],
+        "title": "AIDetectResponse"
+      },
+      "AISegmentDTO": {
+        "properties": {
+          "start_char": {
+            "type": "integer",
+            "title": "Start Char"
+          },
+          "end_char": {
+            "type": "integer",
+            "title": "End Char"
+          },
+          "classification": {
+            "type": "string",
+            "title": "Classification"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "sentence_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sentence Index"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start_char",
+          "end_char",
+          "classification",
+          "score"
+        ],
+        "title": "AISegmentDTO"
+      },
+      "Body_ingest_document_v1_documents_ingest_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_ingest_document_v1_documents_ingest_post"
+      },
+      "DiffDTO": {
+        "properties": {
+          "tag": {
+            "type": "string",
+            "title": "Tag"
+          },
+          "start": {
+            "type": "integer",
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "title": "End"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tag",
+          "start",
+          "end",
+          "text"
+        ],
+        "title": "DiffDTO"
+      },
+      "DocumentIngestResponse": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id",
+            "description": "Unique document ID"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "file_type": {
+            "type": "string",
+            "title": "File Type"
+          },
+          "word_count": {
+            "type": "integer",
+            "title": "Word Count"
+          },
+          "raw_text": {
+            "type": "string",
+            "title": "Raw Text"
+          },
+          "normalized_text": {
+            "type": "string",
+            "title": "Normalized Text"
+          },
+          "sentences": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Sentences"
+          },
+          "structural_masks": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Structural Masks"
+          },
+          "tei_zones": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Tei Zones"
+          },
+          "tiptap_doc": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Tiptap Doc",
+            "description": "Tiptap 3 document JSON node tree"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "file_name",
+          "file_type",
+          "word_count",
+          "raw_text",
+          "normalized_text",
+          "sentences",
+          "structural_masks",
+          "tiptap_doc"
+        ],
+        "title": "DocumentIngestResponse"
+      },
+      "GDPRDeleteResponse": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "deleted": {
+            "type": "boolean",
+            "title": "Deleted"
+          },
+          "cascaded_stores": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cascaded Stores"
+          },
+          "compliance": {
+            "type": "string",
+            "title": "Compliance",
+            "default": "GDPR Article 17 Hard Deletion Completed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "deleted",
+          "cascaded_stores"
+        ],
+        "title": "GDPRDeleteResponse"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthModelsResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "backend": {
+            "type": "string",
+            "title": "Backend"
+          },
+          "warmed_up": {
+            "type": "boolean",
+            "title": "Warmed Up"
+          },
+          "artifact_hashes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Artifact Hashes"
+          },
+          "calibration_version": {
+            "type": "string",
+            "title": "Calibration Version"
+          },
+          "capabilities": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Capabilities"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "backend",
+          "warmed_up",
+          "artifact_hashes",
+          "calibration_version",
+          "capabilities"
+        ],
+        "title": "HealthModelsResponse"
+      },
+      "HumanizeRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "target_register": {
+            "type": "string",
+            "title": "Target Register",
+            "description": "'academic' | 'professional' | 'editorial' | 'conversational'",
+            "default": "academic"
+          },
+          "freeze_words": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Freeze Words"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "HumanizeRequest"
+      },
+      "HumanizeResponseDTO": {
+        "properties": {
+          "task_type": {
+            "type": "string",
+            "title": "Task Type",
+            "default": "humanize"
+          },
+          "target_register": {
+            "type": "string",
+            "title": "Target Register"
+          },
+          "rewritten_text": {
+            "type": "string",
+            "title": "Rewritten Text"
+          },
+          "burstiness_cv_before": {
+            "type": "number",
+            "title": "Burstiness Cv Before"
+          },
+          "burstiness_cv_after": {
+            "type": "number",
+            "title": "Burstiness Cv After"
+          },
+          "burstiness_lift": {
+            "type": "number",
+            "title": "Burstiness Lift"
+          },
+          "target_burstiness_achieved": {
+            "type": "boolean",
+            "title": "Target Burstiness Achieved"
+          },
+          "cliche_hits_removed": {
+            "type": "integer",
+            "title": "Cliche Hits Removed"
+          },
+          "freeze_words_verified": {
+            "type": "boolean",
+            "title": "Freeze Words Verified"
+          },
+          "nli_score": {
+            "type": "number",
+            "title": "Nli Score"
+          },
+          "entity_parity_passed": {
+            "type": "boolean",
+            "title": "Entity Parity Passed"
+          },
+          "diffs": {
+            "items": {
+              "$ref": "#/components/schemas/DiffDTO"
+            },
+            "type": "array",
+            "title": "Diffs"
+          },
+          "semantic_risk_warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Semantic Risk Warnings"
+          },
+          "style_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Style Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "target_register",
+          "rewritten_text",
+          "burstiness_cv_before",
+          "burstiness_cv_after",
+          "burstiness_lift",
+          "target_burstiness_achieved",
+          "cliche_hits_removed",
+          "freeze_words_verified",
+          "nli_score",
+          "entity_parity_passed",
+          "diffs"
+        ],
+        "title": "HumanizeResponseDTO"
+      },
+      "JobStatusResponse": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "progress": {
+            "type": "integer",
+            "title": "Progress"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlagiarismReportResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "status",
+          "progress"
+        ],
+        "title": "JobStatusResponse"
+      },
+      "ParaphraseRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode",
+            "default": "standard"
+          },
+          "synonym_level": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 1.0,
+            "title": "Synonym Level",
+            "default": 2
+          },
+          "freeze_words": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Freeze Words"
+          },
+          "paraphrase_quotations": {
+            "type": "boolean",
+            "title": "Paraphrase Quotations",
+            "default": false
+          },
+          "use_contractions": {
+            "type": "boolean",
+            "title": "Use Contractions",
+            "default": true
+          },
+          "prefer_active_voice": {
+            "type": "boolean",
+            "title": "Prefer Active Voice",
+            "default": true
+          },
+          "dialect": {
+            "type": "string",
+            "title": "Dialect",
+            "default": "US"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "ParaphraseRequest"
+      },
+      "ParaphraseResponseDTO": {
+        "properties": {
+          "task_type": {
+            "type": "string",
+            "title": "Task Type",
+            "default": "paraphrase"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "synonym_level": {
+            "type": "integer",
+            "title": "Synonym Level"
+          },
+          "rewritten_text": {
+            "type": "string",
+            "title": "Rewritten Text"
+          },
+          "freeze_words_verified": {
+            "type": "boolean",
+            "title": "Freeze Words Verified"
+          },
+          "nli_score": {
+            "type": "number",
+            "title": "Nli Score"
+          },
+          "verification_passed": {
+            "type": "boolean",
+            "title": "Verification Passed"
+          },
+          "diffs": {
+            "items": {
+              "$ref": "#/components/schemas/DiffDTO"
+            },
+            "type": "array",
+            "title": "Diffs"
+          },
+          "semantic_risk_warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Semantic Risk Warnings"
+          },
+          "style_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Style Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "synonym_level",
+          "rewritten_text",
+          "freeze_words_verified",
+          "nli_score",
+          "verification_passed",
+          "diffs"
+        ],
+        "title": "ParaphraseResponseDTO"
+      },
+      "PlagiarismCheckRequest": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "raw_text": {
+            "type": "string",
+            "title": "Raw Text"
+          },
+          "normalized_text": {
+            "type": "string",
+            "title": "Normalized Text"
+          },
+          "sentences": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Sentences"
+          },
+          "exclude_quotes": {
+            "type": "boolean",
+            "title": "Exclude Quotes",
+            "default": false
+          },
+          "exclude_bibliography": {
+            "type": "boolean",
+            "title": "Exclude Bibliography",
+            "default": true
+          },
+          "exclude_small_matches_words": {
+            "type": "integer",
+            "title": "Exclude Small Matches Words",
+            "default": 10
+          },
+          "exclude_templates": {
+            "type": "boolean",
+            "title": "Exclude Templates",
+            "default": false
+          },
+          "repository_mode": {
+            "type": "string",
+            "title": "Repository Mode",
+            "description": "'none' | 'institution' | 'global'",
+            "default": "none"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "raw_text",
+          "normalized_text"
+        ],
+        "title": "PlagiarismCheckRequest"
+      },
+      "PlagiarismReportResponse": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "similarity_score": {
+            "type": "number",
+            "title": "Similarity Score"
+          },
+          "band": {
+            "type": "string",
+            "title": "Band"
+          },
+          "total_eligible_words": {
+            "type": "integer",
+            "title": "Total Eligible Words"
+          },
+          "deduplicated_matched_words": {
+            "type": "integer",
+            "title": "Deduplicated Matched Words"
+          },
+          "matched_word_indices": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Matched Word Indices"
+          },
+          "sources": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "spans": {
+            "items": {
+              "$ref": "#/components/schemas/PlagiarismSpanDTO"
+            },
+            "type": "array",
+            "title": "Spans"
+          },
+          "exclusion_filters": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Exclusion Filters"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "similarity_score",
+          "band",
+          "total_eligible_words",
+          "deduplicated_matched_words",
+          "matched_word_indices",
+          "sources",
+          "spans",
+          "exclusion_filters"
+        ],
+        "title": "PlagiarismReportResponse"
+      },
+      "PlagiarismSpanDTO": {
+        "properties": {
+          "query_start": {
+            "type": "integer",
+            "title": "Query Start"
+          },
+          "query_end": {
+            "type": "integer",
+            "title": "Query End"
+          },
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "source_title": {
+            "type": "string",
+            "title": "Source Title"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "source_start": {
+            "type": "integer",
+            "title": "Source Start"
+          },
+          "source_end": {
+            "type": "integer",
+            "title": "Source End"
+          },
+          "match_type": {
+            "type": "string",
+            "title": "Match Type"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "pdf_boxes": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Pdf Boxes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query_start",
+          "query_end",
+          "source_id",
+          "source_title",
+          "source_start",
+          "source_end",
+          "match_type",
+          "score"
+        ],
+        "title": "PlagiarismSpanDTO"
+      },
+      "SynonymCandidateDTO": {
+        "properties": {
+          "word": {
+            "type": "string",
+            "title": "Word"
+          },
+          "pos": {
+            "type": "string",
+            "title": "Pos"
+          },
+          "similarity": {
+            "type": "number",
+            "title": "Similarity"
+          },
+          "context_fit_score": {
+            "type": "number",
+            "title": "Context Fit Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "word",
+          "pos",
+          "similarity",
+          "context_fit_score"
+        ],
+        "title": "SynonymCandidateDTO"
+      },
+      "ThesaurusRequest": {
+        "properties": {
+          "full_sentence": {
+            "type": "string",
+            "title": "Full Sentence"
+          },
+          "target_word": {
+            "type": "string",
+            "title": "Target Word"
+          },
+          "target_offset_start": {
+            "type": "integer",
+            "title": "Target Offset Start"
+          },
+          "target_offset_end": {
+            "type": "integer",
+            "title": "Target Offset End"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "default": 8
+          }
+        },
+        "type": "object",
+        "required": [
+          "full_sentence",
+          "target_word",
+          "target_offset_start",
+          "target_offset_end"
+        ],
+        "title": "ThesaurusRequest"
+      },
+      "ThesaurusResponseDTO": {
+        "properties": {
+          "target_word": {
+            "type": "string",
+            "title": "Target Word"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/SynonymCandidateDTO"
+            },
+            "type": "array",
+            "title": "Candidates"
+          }
+        },
+        "type": "object",
+        "required": [
+          "target_word",
+          "candidates"
+        ],
+        "title": "ThesaurusResponseDTO"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

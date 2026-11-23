@@ -1,0 +1,22 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY services/requirements.txt /app/services/
+RUN pip install --upgrade pip && pip install -r /app/services/requirements.txt
+
+COPY services/model_runtime /app/services/model_runtime
+COPY services/custom_inference /app/services/custom_inference
+
+EXPOSE 8001
+
+CMD ["uvicorn", "services.custom_inference.server:app", "--host", "0.0.0.0", "--port", "8001"]

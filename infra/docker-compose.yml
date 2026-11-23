@@ -1,0 +1,106 @@
+version: '3.8'
+
+services:
+  gateway:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.gateway
+    container_name: paraphrase-gateway
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - ENVIRONMENT=production
+      - MODEL_BACKEND=${MODEL_BACKEND:-mock_dev}
+      - MODEL_INFERENCE_URL=http://model-runtime:8001
+      - QDRANT_HOST=qdrant
+      - QDRANT_PORT=6333
+      - REDIS_URL=redis://redis:6379/0
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/paraphrase_db
+      - GROBID_HOST=grobid
+      - GROBID_PORT=8070
+      - REPOSITORY_MODE=none
+    depends_on:
+      - postgres
+      - redis
+      - qdrant
+      - grobid
+      - model-runtime
+    networks:
+      - paraphrase-net
+
+  model-runtime:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.model_runtime
+    container_name: paraphrase-model-runtime
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+    environment:
+      - MODEL_BACKEND=${MODEL_BACKEND:-mock_dev}
+      - MODEL_WEIGHTS_DIR=/models/weights
+      - TOKENIZER_PATH=/models/tokenizers
+      - ADAPTER_REGISTRY_PATH=/models/adapters
+      - CALIBRATION_ARTIFACTS_PATH=/models/calibration
+    volumes:
+      - model-data:/models
+    networks:
+      - paraphrase-net
+
+  grobid:
+    image: lfoppiano/grobid:0.8.1
+    container_name: paraphrase-grobid
+    restart: unless-stopped
+    ports:
+      - "8070:8070"
+    networks:
+      - paraphrase-net
+
+  qdrant:
+    image: qdrant/qdrant:v1.12.1
+    container_name: paraphrase-qdrant
+    restart: unless-stopped
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant-data:/qdrant/storage
+    networks:
+      - paraphrase-net
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: paraphrase-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - paraphrase-net
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: paraphrase-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: paraphrase_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - paraphrase-net
+
+volumes:
+  postgres-data:
+  redis-data:
+  qdrant-data:
+  model-data:
+
+networks:
+  paraphrase-net:
+    driver: bridge
