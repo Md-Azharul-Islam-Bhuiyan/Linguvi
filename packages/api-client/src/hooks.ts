@@ -10,6 +10,7 @@ import {
   ParaphraseRequest,
   HumanizeRequest,
   ThesaurusRequest,
+  PlagiarismResolutionRequestDTO,
 } from "./types";
 
 export function createApiHooks(client: ApiClient) {
@@ -78,6 +79,12 @@ export function createApiHooks(client: ApiClient) {
       useMutation({
         mutationFn: ({ planTier, userId = "default_user" }: { planTier: "free" | "monthly" | "yearly_unlimited"; userId?: string }) =>
           client.subscribePlan(planTier, userId),
+      }),
+
+    useResolvePlagiarism: () =>
+      useMutation({
+        mutationFn: ({ req, userId = "default_user" }: { req: PlagiarismResolutionRequestDTO; userId?: string }) =>
+          client.resolvePlagiarism(req, userId),
       }),
   };
 }

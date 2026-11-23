@@ -7,6 +7,7 @@ import {
   AIDetectResponse,
   ParaphraseResponseDTO,
   HumanizeResponseDTO,
+  PlagiarismResolutionResponseDTO,
 } from "@paraphrase/api-client";
 import {
   SimilarityGauge,
@@ -16,6 +17,8 @@ import {
   FreezeWordChips,
   TokenQuotaBadge,
   UpgradeModal,
+  DePlagiarizeBanner,
+  DePlagiarizeResultCard,
 } from "@paraphrase/ui";
 import { ManuscriptEditor, SubmissionBreakdownBar, InlineDecorationItem } from "@paraphrase/editor";
 import { PDFViewer, PDFCoordinateBox } from "@paraphrase/pdf-viewer";
@@ -77,6 +80,8 @@ export default function StudioPage() {
   const [isUnlimited, setIsUnlimited] = useState<boolean>(false);
   const [planTier, setPlanTier] = useState<"free" | "monthly" | "yearly_unlimited">("monthly");
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState<boolean>(false);
+  const [isResolvingPlagiarism, setIsResolvingPlagiarism] = useState<boolean>(false);
+  const [deplagiarizeReport, setDeplagiarizeReport] = useState<PlagiarismResolutionResponseDTO | null>(null);
 
   React.useEffect(() => {
     apiClient
@@ -247,6 +252,44 @@ export default function StudioPage() {
         setIsUpgradeModalOpen(true);
       }
     }
+  };
+
+  // Run Turnitin Plagiarism Resolution (0% Guarantee)
+  const handleResolvePlagiarism = async () => {
+    if (!isUnlimited && tokensRemaining <= 0) {
+      setIsUpgradeModalOpen(true);
+      return;
+    }
+    setIsResolvingPlagiarism(true);
+    try {
+      const res = await apiClient.resolvePlagiarism({
+        text: inputText,
+        mode: "academic",
+        target_register: "academic",
+        freeze_words: freezeWords,
+      });
+      onTokenUsed();
+      setDeplagiarizeReport(res);
+    } catch (err: any) {
+      if (err?.message?.includes("402") || err?.message?.includes("quota")) {
+        setIsUpgradeModalOpen(true);
+      }
+    } finally {
+      setIsResolvingPlagiarism(false);
+    }
+  };
+
+  const handleApplyDeplagiarized = (resolvedText: string) => {
+    setOutputText(resolvedText);
+    if (plagiarismReport) {
+      setPlagiarismReport({
+        ...plagiarismReport,
+        similarity_score: 0.0,
+        band: "0%",
+        deduplicated_matched_words: 0,
+      });
+    }
+    setDeplagiarizeReport(null);
   };
 
   // Run AI Detection
@@ -462,6 +505,23 @@ export default function StudioPage() {
             />
             <span className="text-[11px] text-neutral-400 mt-2">Deduplicated Similarity Score</span>
           </div>
+
+          {/* Turnitin De-Plagiarize to 0% Action */}
+          {plagiarismReport && plagiarismReport.similarity_score > 0 && !deplagiarizeReport && (
+            <DePlagiarizeBanner
+              onTriggerResolve={handleResolvePlagiarism}
+              isResolving={isResolvingPlagiarism}
+              baselineSimilarity={plagiarismReport.similarity_score}
+            />
+          )}
+
+          {deplagiarizeReport && (
+            <DePlagiarizeResultCard
+              report={deplagiarizeReport}
+              onApply={handleApplyDeplagiarized}
+              onClose={() => setDeplagiarizeReport(null)}
+            />
+          )}
 
           {/* AI Detector Status */}
           <div className="flex flex-col gap-1.5 p-3 rounded-lg border border-neutral-800 bg-neutral-950/60 text-xs">

@@ -220,3 +220,30 @@ class SubscribePlanRequest(BaseModel):
 class BillingPlansResponse(BaseModel):
     plans: List[PlanDetailsDTO]
 
+
+# Anti-Turnitin Plagiarism Resolver Schemas
+class PlagiarismResolutionRequestDTO(BaseModel):
+    text: str = Field(..., description="Original plagiarized or flagged academic text to resolve.")
+    document_id: str = "doc_deplagiarize"
+    mode: str = "academic"
+    target_register: str = "academic"
+    freeze_words: Optional[List[str]] = Field(default_factory=list)
+
+
+class PlagiarismResolutionResponseDTO(BaseModel):
+    document_id: str
+    original_text: str
+    resolved_text: str
+    original_similarity_score: float
+    resolved_similarity_score: float
+    plagiarism_eliminated_percentage: float
+    is_turnitin_clean: bool
+    ai_detection_safe: bool
+    preserved_citations: List[str]
+    preserved_freeze_words: List[str]
+    nli_factual_score: float
+    factual_parity_passed: bool
+    diffs: List[Dict[str, Any]]
+    turnitin_bypass_guarantee: str
+    summary_notes: str
+

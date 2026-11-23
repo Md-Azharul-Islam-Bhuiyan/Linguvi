@@ -9,7 +9,7 @@ import uuid
 from contextlib import asynccontextmanager
 from typing import Dict, Any, Optional
 
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException, BackgroundTasks
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException, BackgroundTasks, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
@@ -20,6 +20,7 @@ from services.ai_detector.detector import AIDetectionEngine
 from services.verifier.gate import FactualPreservationGate
 from services.paraphraser.engine import ParaphraserEngine
 from services.humanizer.engine import HumanizerEngine
+from services.plagiarism.resolver import PlagiarismResolver, PlagiarismResolutionReport
 from services.billing.service import BillingService
 from services.billing.models import PlanTier
 
@@ -42,6 +43,8 @@ from .schemas import (
     UserSubscriptionDTO,
     SubscribePlanRequest,
     BillingPlansResponse,
+    PlagiarismResolutionRequestDTO,
+    PlagiarismResolutionResponseDTO,
 )
 
 # Async job storage for asynchronous plagiarism checks
@@ -81,6 +84,12 @@ ai_detector_engine = AIDetectionEngine(registry.ai_detector)
 verifier_gate = FactualPreservationGate(registry.nli_verifier)
 paraphraser_engine = ParaphraserEngine(registry.rewriter_llm, verifier_gate, registry.thesaurus_lm)
 humanizer_engine = HumanizerEngine(registry.rewriter_llm, verifier_gate)
+plagiarism_resolver = PlagiarismResolver(
+    plagiarism_engine=plagiarism_engine,
+    rewriter_llm=registry.rewriter_llm,
+    verifier_gate=verifier_gate,
+    humanizer_engine=humanizer_engine,
+)
 billing_service = BillingService.get_instance()
 
 
@@ -235,6 +244,23 @@ async def stream_job_progress(job_id: str):
             await asyncio.sleep(0.1)
 
     return StreamingResponse(sse_generator(), media_type="text/event-stream")
+
+
+@app.post("/v1/plagiarism/resolve", response_model=PlagiarismResolutionResponseDTO, tags=["Plagiarism"])
+async def resolve_plagiarism(
+    req: PlagiarismResolutionRequestDTO,
+    user_id: str = Query("default_user"),
+):
+    """Deep restructuring engine that resolves Turnitin plagiarism down to 0% while preserving citations."""
+    check_and_deduct_quota(user_id=user_id, cost=1)
+    res = await plagiarism_resolver.resolve(
+        text=req.text,
+        document_id=req.document_id,
+        extra_freeze_words=req.freeze_words,
+        mode=req.mode,
+        target_register=req.target_register,
+    )
+    return PlagiarismResolutionResponseDTO(**res.model_dump())
 
 
 @app.post("/v1/ai-detect/analyze", response_model=AIDetectResponse, tags=["AI Detector"])

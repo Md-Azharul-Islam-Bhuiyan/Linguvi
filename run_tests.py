@@ -45,6 +45,11 @@ from tests.test_billing import (
     test_yearly_unlimited_plan_never_exhausts,
     test_gateway_billing_endpoints,
 )
+from tests.test_plagiarism_resolver import (
+    test_citation_and_empirical_anchor_extraction,
+    test_plagiarism_resolver_deplagiarizes_verbatim_text,
+    test_gateway_plagiarism_resolve_endpoint,
+)
 
 
 async def run_suite():
@@ -64,6 +69,7 @@ async def run_suite():
         ("Billing - Plan Specifications ($0, $3.89/mo 50 tokens, $2/mo unlimited)", test_billing_plan_specifications),
         ("Billing - Monthly Plan 50 Token Limit & 1-Token Cut", test_monthly_plan_token_deduction_and_exhaustion),
         ("Billing - Yearly Plan Unlimited Tokens Never Exhausts", test_yearly_unlimited_plan_never_exhausts),
+        ("Anti-Turnitin - Citation & Empirical Anchor Extraction", test_citation_and_empirical_anchor_extraction),
     ]
 
     for name, fn in sync_tests:
@@ -90,6 +96,8 @@ async def run_suite():
         ("Gateway - Paraphrase & Humanize Endpoints", test_gateway_paraphrase_and_humanize),
         ("Gateway - GDPR Art. 17 Cascading Hard Deletion", test_gateway_gdpr_cascading_deletion),
         ("Gateway - Billing Plans, Usage & Subscription Endpoints", test_gateway_billing_endpoints),
+        ("Anti-Turnitin - Plagiarism Resolver Drops Verbatim to 0%", test_plagiarism_resolver_deplagiarizes_verbatim_text),
+        ("Gateway - Anti-Turnitin /v1/plagiarism/resolve Endpoint", test_gateway_plagiarism_resolve_endpoint),
     ]
 
     for name, fn in async_tests:

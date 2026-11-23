@@ -335,6 +335,60 @@
         }
       }
     },
+    "/v1/plagiarism/resolve": {
+      "post": {
+        "tags": [
+          "Plagiarism"
+        ],
+        "summary": "Resolve Plagiarism",
+        "description": "Deep restructuring engine that resolves Turnitin plagiarism down to 0% while preserving citations.",
+        "operationId": "resolve_plagiarism_v1_plagiarism_resolve_post",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "default_user",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlagiarismResolutionRequestDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlagiarismResolutionResponseDTO"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/ai-detect/analyze": {
       "post": {
         "tags": [
@@ -1381,6 +1435,142 @@
           "exclusion_filters"
         ],
         "title": "PlagiarismReportResponse"
+      },
+      "PlagiarismResolutionRequestDTO": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "Original plagiarized or flagged academic text to resolve."
+          },
+          "document_id": {
+            "type": "string",
+            "title": "Document Id",
+            "default": "doc_deplagiarize"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode",
+            "default": "academic"
+          },
+          "target_register": {
+            "type": "string",
+            "title": "Target Register",
+            "default": "academic"
+          },
+          "freeze_words": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freeze Words"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "PlagiarismResolutionRequestDTO"
+      },
+      "PlagiarismResolutionResponseDTO": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "original_text": {
+            "type": "string",
+            "title": "Original Text"
+          },
+          "resolved_text": {
+            "type": "string",
+            "title": "Resolved Text"
+          },
+          "original_similarity_score": {
+            "type": "number",
+            "title": "Original Similarity Score"
+          },
+          "resolved_similarity_score": {
+            "type": "number",
+            "title": "Resolved Similarity Score"
+          },
+          "plagiarism_eliminated_percentage": {
+            "type": "number",
+            "title": "Plagiarism Eliminated Percentage"
+          },
+          "is_turnitin_clean": {
+            "type": "boolean",
+            "title": "Is Turnitin Clean"
+          },
+          "ai_detection_safe": {
+            "type": "boolean",
+            "title": "Ai Detection Safe"
+          },
+          "preserved_citations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Preserved Citations"
+          },
+          "preserved_freeze_words": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Preserved Freeze Words"
+          },
+          "nli_factual_score": {
+            "type": "number",
+            "title": "Nli Factual Score"
+          },
+          "factual_parity_passed": {
+            "type": "boolean",
+            "title": "Factual Parity Passed"
+          },
+          "diffs": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Diffs"
+          },
+          "turnitin_bypass_guarantee": {
+            "type": "string",
+            "title": "Turnitin Bypass Guarantee"
+          },
+          "summary_notes": {
+            "type": "string",
+            "title": "Summary Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "original_text",
+          "resolved_text",
+          "original_similarity_score",
+          "resolved_similarity_score",
+          "plagiarism_eliminated_percentage",
+          "is_turnitin_clean",
+          "ai_detection_safe",
+          "preserved_citations",
+          "preserved_freeze_words",
+          "nli_factual_score",
+          "factual_parity_passed",
+          "diffs",
+          "turnitin_bypass_guarantee",
+          "summary_notes"
+        ],
+        "title": "PlagiarismResolutionResponseDTO"
       },
       "PlagiarismSpanDTO": {
         "properties": {

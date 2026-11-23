@@ -16,6 +16,7 @@ from .deduplication import (
 )
 from .retrieval import HybridRetriever, SourceMatch, reciprocal_rank_fusion
 from .engine import PlagiarismEngine, PlagiarismReport, PlagiarismMatchSpan
+from .resolver import PlagiarismResolver, PlagiarismResolutionReport
 
 __all__ = [
     "robust_winnowing",
@@ -35,4 +36,6 @@ __all__ = [
     "PlagiarismEngine",
     "PlagiarismReport",
     "PlagiarismMatchSpan",
+    "PlagiarismResolver",
+    "PlagiarismResolutionReport",
 ]

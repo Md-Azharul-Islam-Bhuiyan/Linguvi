@@ -6,4 +6,5 @@ export * from "./FreezeWordChips";
 export * from "./TokenQuotaBadge";
 export * from "./PlanPricingCards";
 export * from "./UpgradeModal";
+export * from "./DePlagiarizeModal";
 

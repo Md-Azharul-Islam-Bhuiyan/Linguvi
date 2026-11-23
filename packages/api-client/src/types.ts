@@ -239,3 +239,30 @@ export interface BillingPlansResponse {
   plans: PlanDetailsDTO[];
 }
 
+export interface PlagiarismResolutionRequestDTO {
+  text: string;
+  document_id?: string;
+  mode?: string;
+  target_register?: string;
+  freeze_words?: string[];
+}
+
+export interface PlagiarismResolutionResponseDTO {
+  document_id: string;
+  original_text: string;
+  resolved_text: string;
+  original_similarity_score: number;
+  resolved_similarity_score: number;
+  plagiarism_eliminated_percentage: number;
+  is_turnitin_clean: boolean;
+  ai_detection_safe: boolean;
+  preserved_citations: string[];
+  preserved_freeze_words: string[];
+  nli_factual_score: number;
+  factual_parity_passed: boolean;
+  diffs: DiffItem[];
+  turnitin_bypass_guarantee: string;
+  summary_notes: string;
+}
+
+

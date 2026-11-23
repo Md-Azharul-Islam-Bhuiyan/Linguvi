@@ -19,6 +19,8 @@ import {
   PlanDetailsDTO,
   UserSubscriptionDTO,
   BillingPlansResponse,
+  PlagiarismResolutionRequestDTO,
+  PlagiarismResolutionResponseDTO,
 } from "./types";
 import { streamSSEEvents, FetchFunction } from "./sse";
 
@@ -147,6 +149,14 @@ export class ApiClient {
     return this.request<UserSubscriptionDTO>(`/v1/billing/subscribe?user_id=${encodeURIComponent(userId)}`, {
       method: "POST",
       body: JSON.stringify({ plan_tier: planTier }),
+    });
+  }
+
+  // Anti-Turnitin Plagiarism Resolver
+  async resolvePlagiarism(req: PlagiarismResolutionRequestDTO, userId: string = "default_user"): Promise<PlagiarismResolutionResponseDTO> {
+    return this.request<PlagiarismResolutionResponseDTO>(`/v1/plagiarism/resolve?user_id=${encodeURIComponent(userId)}`, {
+      method: "POST",
+      body: JSON.stringify(req),
     });
   }
 }

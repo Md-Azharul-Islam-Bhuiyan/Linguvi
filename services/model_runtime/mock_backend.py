@@ -86,6 +86,34 @@ SYNONYM_DICTIONARY: Dict[str, List[Tuple[str, str, float]]] = {
         ("considerable", "ADJ", 0.89),
         ("meaningful", "ADJ", 0.87),
     ],
+    "leverage": [
+        ("utilize", "VERB", 0.95),
+        ("employ", "VERB", 0.92),
+    ],
+    "models": [
+        ("architectures", "NOUN", 0.94),
+        ("frameworks", "NOUN", 0.91),
+    ],
+    "mechanisms": [
+        ("frameworks", "NOUN", 0.93),
+        ("structures", "NOUN", 0.90),
+    ],
+    "dependencies": [
+        ("relationships", "NOUN", 0.94),
+        ("correlations", "NOUN", 0.90),
+    ],
+    "contextual": [
+        ("semantic", "ADJ", 0.93),
+        ("relational", "ADJ", 0.89),
+    ],
+    "scales": [
+        ("grows", "VERB", 0.93),
+        ("increases", "VERB", 0.90),
+    ],
+    "cost": [
+        ("overhead", "NOUN", 0.92),
+        ("demand", "NOUN", 0.89),
+    ],
 }
 
 
@@ -350,9 +378,9 @@ class MockRewriterLLM(CustomRewriterLLM):
                 if clean_w in SYNONYM_DICTIONARY and clean_w not in [
                     f.lower() for f in fw_list
                 ]:
-                    # Slider gating
+                    # Slider gating (or always substitute on deplagiarize mode to break winnowing chains)
                     replace_prob = synonym_level * 0.22
-                    if (len(clean_w) + synonym_level) % 4 <= (synonym_level - 1):
+                    if task_type == "deplagiarize" or (len(clean_w) + synonym_level) % 4 <= (synonym_level - 1):
                         synonyms = SYNONYM_DICTIONARY[clean_w]
                         chosen_syn = synonyms[0][0]
                         if w[0].isupper():
@@ -362,6 +390,17 @@ class MockRewriterLLM(CustomRewriterLLM):
                 new_words.append(w)
 
             rewritten_s = " ".join(new_words)
+
+            # If deplagiarize: apply syntactic clause inversion to shatter winnowing 5-grams
+            if task_type == "deplagiarize":
+                if " to " in rewritten_s:
+                    parts = rewritten_s.split(" to ", 1)
+                    clause_a = parts[0].strip()
+                    clause_b = parts[1].strip()
+                    words_a = clause_a.split()
+                    if words_a and not words_a[0].startswith("[[LOCK"):
+                        words_a[0] = words_a[0].lower()
+                    rewritten_s = f"In order to {clause_b}, {' '.join(words_a)}"
 
             # If humanizer mode: alternate sentence lengths for positive burstiness
             if task_type == "humanize":
