@@ -20,6 +20,8 @@ from services.ai_detector.detector import AIDetectionEngine
 from services.verifier.gate import FactualPreservationGate
 from services.paraphraser.engine import ParaphraserEngine
 from services.humanizer.engine import HumanizerEngine
+from services.billing.service import BillingService
+from services.billing.models import PlanTier
 
 from .schemas import (
     DocumentIngestResponse,
@@ -36,6 +38,10 @@ from .schemas import (
     ThesaurusResponseDTO,
     GDPRDeleteResponse,
     HealthModelsResponse,
+    PlanDetailsDTO,
+    UserSubscriptionDTO,
+    SubscribePlanRequest,
+    BillingPlansResponse,
 )
 
 # Async job storage for asynchronous plagiarism checks
@@ -75,6 +81,47 @@ ai_detector_engine = AIDetectionEngine(registry.ai_detector)
 verifier_gate = FactualPreservationGate(registry.nli_verifier)
 paraphraser_engine = ParaphraserEngine(registry.rewriter_llm, verifier_gate, registry.thesaurus_lm)
 humanizer_engine = HumanizerEngine(registry.rewriter_llm, verifier_gate)
+billing_service = BillingService.get_instance()
+
+
+def check_and_deduct_quota(user_id: str = "default_user", cost: int = 1):
+    res = billing_service.consume_token(user_id=user_id, cost=cost)
+    if not res.allowed:
+        raise HTTPException(
+            status_code=402,
+            detail={
+                "error": "quota_exceeded",
+                "message": res.message,
+                "tokens_remaining": res.tokens_remaining,
+                "plan_tier": res.plan_tier,
+            },
+        )
+    return res
+
+
+@app.get("/v1/billing/plans", response_model=BillingPlansResponse, tags=["Billing"])
+async def get_plans():
+    """Lists available subscription plans (Free, Pro Monthly $3.89, Unlimited Yearly $2/mo)."""
+    plans = billing_service.get_plans()
+    return BillingPlansResponse(plans=[PlanDetailsDTO(**p.model_dump()) for p in plans])
+
+
+@app.get("/v1/billing/usage", response_model=UserSubscriptionDTO, tags=["Billing"])
+async def get_usage(user_id: str = "default_user"):
+    """Returns current user's token quota balance, plan tier, and operation telemetry."""
+    sub = billing_service.get_user_subscription(user_id)
+    return UserSubscriptionDTO(**sub.model_dump())
+
+
+@app.post("/v1/billing/subscribe", response_model=UserSubscriptionDTO, tags=["Billing"])
+async def subscribe_plan(req: SubscribePlanRequest, user_id: str = "default_user"):
+    """Subscribes or switches user plan tier."""
+    try:
+        tier = PlanTier(req.plan_tier)
+    except ValueError:
+        raise HTTPException(status_code=400, detail=f"Invalid plan tier: {req.plan_tier}")
+    sub = billing_service.subscribe_plan(user_id=user_id, plan_tier=tier)
+    return UserSubscriptionDTO(**sub.model_dump())
 
 
 @app.get("/health", tags=["Telemetry"])
@@ -138,7 +185,8 @@ async def start_plagiarism_check(
     req: PlagiarismCheckRequest,
     background_tasks: BackgroundTasks,
 ):
-    """Initiates an asynchronous Turnitin-grade plagiarism scan returning a job_id."""
+    """Initiates an asynchronous Turnitin-grade plagiarism scan returning a job_id (costs 1 token)."""
+    check_and_deduct_quota("default_user", cost=1)
     job_id = str(uuid.uuid4())
     _JOBS[job_id] = {
         "job_id": job_id,
@@ -191,7 +239,8 @@ async def stream_job_progress(job_id: str):
 
 @app.post("/v1/ai-detect/analyze", response_model=AIDetectResponse, tags=["AI Detector"])
 async def analyze_ai_writing(req: AIDetectRequest):
-    """Calibrated AI detection with qualifying prose gate and 1%-19% asterisk suppression."""
+    """Calibrated AI detection with qualifying prose gate and 1%-19% asterisk suppression (costs 1 token)."""
+    check_and_deduct_quota("default_user", cost=1)
     report = await ai_detector_engine.analyze(
         document_id=req.document_id,
         normalized_text=req.normalized_text,
@@ -202,7 +251,8 @@ async def analyze_ai_writing(req: AIDetectRequest):
 
 @app.post("/v1/paraphrase/rewrite", response_model=ParaphraseResponseDTO, tags=["Paraphraser"])
 async def rewrite_paraphrase(req: ParaphraseRequest):
-    """Multi-mode controllable paraphrasing with Freeze Words and NLI factual gate."""
+    """Multi-mode controllable paraphrasing with Freeze Words and NLI factual gate (costs 1 token)."""
+    check_and_deduct_quota("default_user", cost=1)
     res = await paraphraser_engine.rewrite(
         text=req.text,
         mode=req.mode,
@@ -218,7 +268,8 @@ async def rewrite_paraphrase(req: ParaphraseRequest):
 
 @app.post("/v1/paraphrase/stream", tags=["Paraphraser"])
 async def stream_paraphrase(req: ParaphraseRequest):
-    """Live SSE token stream for multi-mode paraphraser."""
+    """Live SSE token stream for multi-mode paraphraser (costs 1 token)."""
+    check_and_deduct_quota("default_user", cost=1)
     async def event_generator():
         async for chunk in paraphraser_engine.stream(
             text=req.text,
@@ -238,7 +289,8 @@ async def stream_paraphrase(req: ParaphraseRequest):
 
 @app.post("/v1/humanize/rewrite", response_model=HumanizeResponseDTO, tags=["Humanizer"])
 async def rewrite_humanize(req: HumanizeRequest):
-    """Cadence, syntactic diversity, and positive burstiness rewriter with NLI gate."""
+    """Cadence, syntactic diversity, and positive burstiness rewriter with NLI gate (costs 1 token)."""
+    check_and_deduct_quota("default_user", cost=1)
     res = await humanizer_engine.humanize(
         text=req.text,
         register=req.target_register,
@@ -249,7 +301,8 @@ async def rewrite_humanize(req: HumanizeRequest):
 
 @app.post("/v1/humanize/stream", tags=["Humanizer"])
 async def stream_humanize(req: HumanizeRequest):
-    """Live SSE token stream for stylistic humanizer."""
+    """Live SSE token stream for stylistic humanizer (costs 1 token)."""
+    check_and_deduct_quota("default_user", cost=1)
     async def event_generator():
         async for chunk in humanizer_engine.stream(
             text=req.text,

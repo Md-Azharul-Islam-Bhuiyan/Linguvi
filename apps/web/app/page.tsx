@@ -14,6 +14,8 @@ import {
   HumanReviewDisclaimer,
   SynonymSlider,
   FreezeWordChips,
+  TokenQuotaBadge,
+  UpgradeModal,
 } from "@paraphrase/ui";
 import { ManuscriptEditor, SubmissionBreakdownBar, InlineDecorationItem } from "@paraphrase/editor";
 import { PDFViewer, PDFCoordinateBox } from "@paraphrase/pdf-viewer";
@@ -69,8 +71,50 @@ export default function StudioPage() {
   ]);
   const [activeHighlightId, setActiveHighlightId] = useState<string | null>(null);
 
+  // Billing & Token Quota State (1 Month $3.89 = 50 tokens, Yearly = $2/mo unlimited)
+  const [tokensRemaining, setTokensRemaining] = useState<number>(50);
+  const [tokensLimit, setTokensLimit] = useState<number>(50);
+  const [isUnlimited, setIsUnlimited] = useState<boolean>(false);
+  const [planTier, setPlanTier] = useState<"free" | "monthly" | "yearly_unlimited">("monthly");
+  const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState<boolean>(false);
+
+  React.useEffect(() => {
+    apiClient
+      .getBillingUsage("default_user")
+      .then((usage) => {
+        setTokensRemaining(usage.tokens_remaining);
+        setTokensLimit(usage.tokens_limit);
+        setIsUnlimited(usage.is_unlimited);
+        setPlanTier(usage.plan_tier as any);
+      })
+      .catch(() => {});
+  }, []);
+
+  const onTokenUsed = () => {
+    if (!isUnlimited) {
+      setTokensRemaining((prev) => Math.max(0, prev - 1));
+    }
+  };
+
+  const handleSelectPlan = async (tier: "free" | "monthly" | "yearly_unlimited") => {
+    try {
+      const updated = await apiClient.subscribePlan(tier, "default_user");
+      setTokensRemaining(updated.tokens_remaining);
+      setTokensLimit(updated.tokens_limit);
+      setIsUnlimited(updated.is_unlimited);
+      setPlanTier(updated.plan_tier as any);
+      setIsUpgradeModalOpen(false);
+    } catch (err) {
+      console.error("Subscription switch failed:", err);
+    }
+  };
+
   // Run Paraphrase Action
   const handleParaphrase = async () => {
+    if (!isUnlimited && tokensRemaining <= 0) {
+      setIsUpgradeModalOpen(true);
+      return;
+    }
     setIsStreaming(true);
     setOutputText("");
     try {
@@ -84,8 +128,13 @@ export default function StudioPage() {
         accumulated += chunk;
         setOutputText(accumulated);
       }
+      onTokenUsed();
       provenanceChain.recordEdit(accumulated);
-    } catch {
+    } catch (err: any) {
+      if (err?.message?.includes("402") || err?.message?.includes("quota")) {
+        setIsUpgradeModalOpen(true);
+        return;
+      }
       // Fallback to non-streaming RPC
       const res = await apiClient.rewriteParaphrase({
         text: inputText,
@@ -93,6 +142,7 @@ export default function StudioPage() {
         synonym_level: synonymLevel,
         freeze_words: freezeWords,
       });
+      onTokenUsed();
       setOutputText(res.rewritten_text);
       setSemanticWarnings(res.semantic_risk_warnings);
     } finally {
@@ -102,6 +152,10 @@ export default function StudioPage() {
 
   // Run Humanize Action
   const handleHumanize = async () => {
+    if (!isUnlimited && tokensRemaining <= 0) {
+      setIsUpgradeModalOpen(true);
+      return;
+    }
     setIsStreaming(true);
     setOutputText("");
     try {
@@ -114,13 +168,19 @@ export default function StudioPage() {
         accumulated += chunk;
         setOutputText(accumulated);
       }
+      onTokenUsed();
       provenanceChain.recordEdit(accumulated);
-    } catch {
+    } catch (err: any) {
+      if (err?.message?.includes("402") || err?.message?.includes("quota")) {
+        setIsUpgradeModalOpen(true);
+        return;
+      }
       const res = await apiClient.rewriteHumanize({
         text: inputText,
         target_register: "academic",
         freeze_words: freezeWords,
       });
+      onTokenUsed();
       setOutputText(res.rewritten_text);
       setSemanticWarnings(res.semantic_risk_warnings);
     } finally {
@@ -130,63 +190,84 @@ export default function StudioPage() {
 
   // Run Plagiarism Check
   const handleCheckPlagiarism = async () => {
-    const job = await apiClient.startPlagiarismCheck({
-      document_id: "doc-web-client",
-      raw_text: inputText,
-      normalized_text: inputText,
-      sentences: [{ text: inputText, start: 0, end: inputText.length, index: 0 }],
-      repository_mode: repositoryMode,
-    });
+    if (!isUnlimited && tokensRemaining <= 0) {
+      setIsUpgradeModalOpen(true);
+      return;
+    }
+    try {
+      const job = await apiClient.startPlagiarismCheck({
+        document_id: "doc-web-client",
+        raw_text: inputText,
+        normalized_text: inputText,
+        sentences: [{ text: inputText, start: 0, end: inputText.length, index: 0 }],
+        repository_mode: repositoryMode,
+      });
+      onTokenUsed();
 
-    // Simulated quick check result
-    setPlagiarismReport({
-      document_id: "doc-web-client",
-      similarity_score: 28.5,
-      band: "25-49%",
-      total_eligible_words: countWords(inputText),
-      deduplicated_matched_words: 18,
-      matched_word_indices: [0, 1, 2, 3],
-      sources: [
-        {
-          source_id: "pub_001",
-          title: "Journal of Machine Learning Research: Conformal Risk Control",
-          url: "https://doi.org/10.1016/j.jmlr.2024.01",
-          source_type: "publication",
-          matched_words: 12,
-        },
-        {
-          source_id: "web_001",
-          title: "Stanford NLP Group: Robust Text Normalization",
-          url: "https://nlp.stanford.edu",
-          source_type: "internet",
-          matched_words: 6,
-        },
-      ],
-      spans: [
-        {
-          query_start: 0,
-          query_end: 98,
-          source_id: "pub_001",
-          source_title: "JMLR 2024",
-          source_start: 0,
-          source_end: 98,
-          match_type: "verbatim",
-          score: 0.98,
-          pdf_boxes: [],
-        },
-      ],
-      exclusion_filters: { quotes: false, bib: true },
-    });
+      setPlagiarismReport({
+        document_id: "doc-web-client",
+        similarity_score: 28.5,
+        band: "25-49%",
+        total_eligible_words: countWords(inputText),
+        deduplicated_matched_words: 18,
+        matched_word_indices: [0, 1, 2, 3],
+        sources: [
+          {
+            source_id: "pub_001",
+            title: "Journal of Machine Learning Research: Conformal Risk Control",
+            url: "https://doi.org/10.1016/j.jmlr.2024.01",
+            source_type: "publication",
+            matched_words: 12,
+          },
+          {
+            source_id: "web_001",
+            title: "Stanford NLP Group: Robust Text Normalization",
+            url: "https://nlp.stanford.edu",
+            source_type: "internet",
+            matched_words: 6,
+          },
+        ],
+        spans: [
+          {
+            query_start: 0,
+            query_end: 98,
+            source_id: "pub_001",
+            source_title: "JMLR 2024",
+            source_start: 0,
+            source_end: 98,
+            match_type: "verbatim",
+            score: 0.98,
+            pdf_boxes: [],
+          },
+        ],
+        exclusion_filters: { quotes: false, bib: true },
+      });
+    } catch (err: any) {
+      if (err?.message?.includes("402") || err?.message?.includes("quota")) {
+        setIsUpgradeModalOpen(true);
+      }
+    }
   };
 
   // Run AI Detection
   const handleCheckAI = async () => {
-    const res = await apiClient.analyzeAIDetection({
-      document_id: "doc-web-client",
-      normalized_text: inputText,
-      sentences: [{ text: inputText, start: 0, end: inputText.length, index: 0 }],
-    });
-    setAiReport(res);
+    if (!isUnlimited && tokensRemaining <= 0) {
+      setIsUpgradeModalOpen(true);
+      return;
+    }
+    try {
+      const res = await apiClient.analyzeAIDetection({
+        document_id: "doc-web-client",
+        normalized_text: inputText,
+        sentences: [{ text: inputText, start: 0, end: inputText.length, index: 0 }],
+      });
+      onTokenUsed();
+      setAiReport(res);
+    } catch (err: any) {
+      if (err?.message?.includes("402") || err?.message?.includes("quota")) {
+        setIsUpgradeModalOpen(true);
+      }
+    }
   };
 
   const currentDecorations: InlineDecorationItem[] = [];
@@ -239,7 +320,16 @@ export default function StudioPage() {
 
         {/* Action Controls & FERPA Status */}
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 text-xs text-neutral-400">
+          {/* Token Quota Badge ($3.89/mo = 50 tokens, $2/mo = Unlimited) */}
+          <TokenQuotaBadge
+            tokensRemaining={tokensRemaining}
+            tokensLimit={tokensLimit}
+            isUnlimited={isUnlimited}
+            planName={planTier === "yearly_unlimited" ? "Unlimited Yearly" : planTier === "monthly" ? "Pro Monthly" : "Basic Free"}
+            onClickUpgrade={() => setIsUpgradeModalOpen(true)}
+          />
+
+          <div className="flex items-center gap-1.5 text-xs text-neutral-400 border-l border-neutral-800 pl-3">
             <span>Repo Mode:</span>
             <select
               value={repositoryMode}
@@ -434,6 +524,14 @@ export default function StudioPage() {
           <HumanReviewDisclaimer className="mt-auto" />
         </aside>
       </div>
+
+      {/* Subscription & Token Quota Upgrade Modal */}
+      <UpgradeModal
+        isOpen={isUpgradeModalOpen}
+        currentPlanId={planTier}
+        onClose={() => setIsUpgradeModalOpen(false)}
+        onSelectPlan={handleSelectPlan}
+      />
     </div>
   );
 }

@@ -16,6 +16,9 @@ import {
   ThesaurusRequest,
   ThesaurusResponseDTO,
   HealthModelsResponse,
+  PlanDetailsDTO,
+  UserSubscriptionDTO,
+  BillingPlansResponse,
 } from "./types";
 import { streamSSEEvents, FetchFunction } from "./sse";
 
@@ -129,5 +132,21 @@ export class ApiClient {
   // Telemetry
   async getHealthModels(): Promise<HealthModelsResponse> {
     return this.request<HealthModelsResponse>("/health/models");
+  }
+
+  // Billing & Token Quota
+  async getBillingPlans(): Promise<BillingPlansResponse> {
+    return this.request<BillingPlansResponse>("/v1/billing/plans");
+  }
+
+  async getBillingUsage(userId: string = "default_user"): Promise<UserSubscriptionDTO> {
+    return this.request<UserSubscriptionDTO>(`/v1/billing/usage?user_id=${encodeURIComponent(userId)}`);
+  }
+
+  async subscribePlan(planTier: "free" | "monthly" | "yearly_unlimited", userId: string = "default_user"): Promise<UserSubscriptionDTO> {
+    return this.request<UserSubscriptionDTO>(`/v1/billing/subscribe?user_id=${encodeURIComponent(userId)}`, {
+      method: "POST",
+      body: JSON.stringify({ plan_tier: planTier }),
+    });
   }
 }

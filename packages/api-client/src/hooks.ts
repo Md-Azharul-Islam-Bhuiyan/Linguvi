@@ -60,5 +60,24 @@ export function createApiHooks(client: ApiClient) {
         queryKey: ["healthModels"],
         queryFn: () => client.getHealthModels(),
       }),
+
+    useBillingPlans: () =>
+      useQuery({
+        queryKey: ["billingPlans"],
+        queryFn: () => client.getBillingPlans(),
+      }),
+
+    useBillingUsage: (userId: string = "default_user") =>
+      useQuery({
+        queryKey: ["billingUsage", userId],
+        queryFn: () => client.getBillingUsage(userId),
+        refetchInterval: 3000,
+      }),
+
+    useSubscribePlan: () =>
+      useMutation({
+        mutationFn: ({ planTier, userId = "default_user" }: { planTier: "free" | "monthly" | "yearly_unlimited"; userId?: string }) =>
+          client.subscribePlan(planTier, userId),
+      }),
   };
 }

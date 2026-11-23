@@ -39,6 +39,12 @@ from tests.test_gateway import (
     test_gateway_paraphrase_and_humanize,
     test_gateway_gdpr_cascading_deletion,
 )
+from tests.test_billing import (
+    test_billing_plan_specifications,
+    test_monthly_plan_token_deduction_and_exhaustion,
+    test_yearly_unlimited_plan_never_exhausts,
+    test_gateway_billing_endpoints,
+)
 
 
 async def run_suite():
@@ -55,6 +61,9 @@ async def run_suite():
         ("Plagiarism - Robust Winnowing Fingerprinting", test_robust_winnowing_fingerprinting),
         ("Plagiarism - Smith-Waterman Local Alignment", test_smith_waterman_local_alignment),
         ("Plagiarism - Word-Level Deduplication & 5-Band Scoring", test_deterministic_word_deduplication),
+        ("Billing - Plan Specifications ($0, $3.89/mo 50 tokens, $2/mo unlimited)", test_billing_plan_specifications),
+        ("Billing - Monthly Plan 50 Token Limit & 1-Token Cut", test_monthly_plan_token_deduction_and_exhaustion),
+        ("Billing - Yearly Plan Unlimited Tokens Never Exhausts", test_yearly_unlimited_plan_never_exhausts),
     ]
 
     for name, fn in sync_tests:
@@ -80,6 +89,7 @@ async def run_suite():
         ("Gateway - Ingestion & Tiptap Node Projection", test_gateway_ingest_document),
         ("Gateway - Paraphrase & Humanize Endpoints", test_gateway_paraphrase_and_humanize),
         ("Gateway - GDPR Art. 17 Cascading Hard Deletion", test_gateway_gdpr_cascading_deletion),
+        ("Gateway - Billing Plans, Usage & Subscription Endpoints", test_gateway_billing_endpoints),
     ]
 
     for name, fn in async_tests:

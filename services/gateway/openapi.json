@@ -6,6 +6,126 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/v1/billing/plans": {
+      "get": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Get Plans",
+        "description": "Lists available subscription plans (Free, Pro Monthly $3.89, Unlimited Yearly $2/mo).",
+        "operationId": "get_plans_v1_billing_plans_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingPlansResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/billing/usage": {
+      "get": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Get Usage",
+        "description": "Returns current user's token quota balance, plan tier, and operation telemetry.",
+        "operationId": "get_usage_v1_billing_usage_get",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "default_user",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSubscriptionDTO"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/billing/subscribe": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Subscribe Plan",
+        "description": "Subscribes or switches user plan tier.",
+        "operationId": "subscribe_plan_v1_billing_subscribe_post",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "default_user",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscribePlanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSubscriptionDTO"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -95,7 +215,7 @@
           "Plagiarism"
         ],
         "summary": "Start Plagiarism Check",
-        "description": "Initiates an asynchronous Turnitin-grade plagiarism scan returning a job_id.",
+        "description": "Initiates an asynchronous Turnitin-grade plagiarism scan returning a job_id (costs 1 token).",
         "operationId": "start_plagiarism_check_v1_plagiarism_check_post",
         "requestBody": {
           "content": {
@@ -221,7 +341,7 @@
           "AI Detector"
         ],
         "summary": "Analyze Ai Writing",
-        "description": "Calibrated AI detection with qualifying prose gate and 1%-19% asterisk suppression.",
+        "description": "Calibrated AI detection with qualifying prose gate and 1%-19% asterisk suppression (costs 1 token).",
         "operationId": "analyze_ai_writing_v1_ai_detect_analyze_post",
         "requestBody": {
           "content": {
@@ -263,7 +383,7 @@
           "Paraphraser"
         ],
         "summary": "Rewrite Paraphrase",
-        "description": "Multi-mode controllable paraphrasing with Freeze Words and NLI factual gate.",
+        "description": "Multi-mode controllable paraphrasing with Freeze Words and NLI factual gate (costs 1 token).",
         "operationId": "rewrite_paraphrase_v1_paraphrase_rewrite_post",
         "requestBody": {
           "content": {
@@ -305,7 +425,7 @@
           "Paraphraser"
         ],
         "summary": "Stream Paraphrase",
-        "description": "Live SSE token stream for multi-mode paraphraser.",
+        "description": "Live SSE token stream for multi-mode paraphraser (costs 1 token).",
         "operationId": "stream_paraphrase_v1_paraphrase_stream_post",
         "requestBody": {
           "content": {
@@ -345,7 +465,7 @@
           "Humanizer"
         ],
         "summary": "Rewrite Humanize",
-        "description": "Cadence, syntactic diversity, and positive burstiness rewriter with NLI gate.",
+        "description": "Cadence, syntactic diversity, and positive burstiness rewriter with NLI gate (costs 1 token).",
         "operationId": "rewrite_humanize_v1_humanize_rewrite_post",
         "requestBody": {
           "content": {
@@ -387,7 +507,7 @@
           "Humanizer"
         ],
         "summary": "Stream Humanize",
-        "description": "Live SSE token stream for stylistic humanizer.",
+        "description": "Live SSE token stream for stylistic humanizer (costs 1 token).",
         "operationId": "stream_humanize_v1_humanize_stream_post",
         "requestBody": {
           "content": {
@@ -644,6 +764,22 @@
           "score"
         ],
         "title": "AISegmentDTO"
+      },
+      "BillingPlansResponse": {
+        "properties": {
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/PlanDetailsDTO"
+            },
+            "type": "array",
+            "title": "Plans"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plans"
+        ],
+        "title": "BillingPlansResponse"
       },
       "Body_ingest_document_v1_documents_ingest_post": {
         "properties": {
@@ -1313,6 +1449,87 @@
         ],
         "title": "PlagiarismSpanDTO"
       },
+      "PlanDetailsDTO": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "price_monthly": {
+            "type": "number",
+            "title": "Price Monthly"
+          },
+          "billing_period": {
+            "type": "string",
+            "title": "Billing Period"
+          },
+          "annual_cost": {
+            "type": "number",
+            "title": "Annual Cost"
+          },
+          "token_limit_monthly": {
+            "type": "integer",
+            "title": "Token Limit Monthly"
+          },
+          "cost_per_operation_tokens": {
+            "type": "integer",
+            "title": "Cost Per Operation Tokens"
+          },
+          "is_unlimited": {
+            "type": "boolean",
+            "title": "Is Unlimited"
+          },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Features"
+          },
+          "badge": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Badge"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "price_monthly",
+          "billing_period",
+          "annual_cost",
+          "token_limit_monthly",
+          "cost_per_operation_tokens",
+          "is_unlimited",
+          "features"
+        ],
+        "title": "PlanDetailsDTO"
+      },
+      "SubscribePlanRequest": {
+        "properties": {
+          "plan_tier": {
+            "type": "string",
+            "title": "Plan Tier",
+            "description": "'free' | 'monthly' | 'yearly_unlimited'"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_tier"
+        ],
+        "title": "SubscribePlanRequest"
+      },
       "SynonymCandidateDTO": {
         "properties": {
           "word": {
@@ -1394,6 +1611,54 @@
           "candidates"
         ],
         "title": "ThesaurusResponseDTO"
+      },
+      "UserSubscriptionDTO": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "plan_tier": {
+            "type": "string",
+            "title": "Plan Tier"
+          },
+          "tokens_remaining": {
+            "type": "integer",
+            "title": "Tokens Remaining"
+          },
+          "tokens_limit": {
+            "type": "integer",
+            "title": "Tokens Limit"
+          },
+          "total_operations_used": {
+            "type": "integer",
+            "title": "Total Operations Used"
+          },
+          "is_unlimited": {
+            "type": "boolean",
+            "title": "Is Unlimited"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "renews_at_epoch": {
+            "type": "integer",
+            "title": "Renews At Epoch"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "plan_tier",
+          "tokens_remaining",
+          "tokens_limit",
+          "total_operations_used",
+          "is_unlimited",
+          "status",
+          "renews_at_epoch"
+        ],
+        "title": "UserSubscriptionDTO"
       },
       "ValidationError": {
         "properties": {

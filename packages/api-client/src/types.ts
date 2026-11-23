@@ -206,3 +206,36 @@ export interface HealthModelsResponse {
   calibration_version: string;
   capabilities: Record<string, unknown>;
 }
+
+export interface PlanDetailsDTO {
+  id: "free" | "monthly" | "yearly_unlimited";
+  name: string;
+  price_monthly: number;
+  billing_period: "free" | "monthly" | "yearly";
+  annual_cost: number;
+  token_limit_monthly: number;
+  cost_per_operation_tokens: number;
+  is_unlimited: boolean;
+  features: string[];
+  badge?: string | null;
+}
+
+export interface UserSubscriptionDTO {
+  user_id: string;
+  plan_tier: "free" | "monthly" | "yearly_unlimited";
+  tokens_remaining: number;
+  tokens_limit: number;
+  total_operations_used: number;
+  is_unlimited: boolean;
+  status: string;
+  renews_at_epoch: number;
+}
+
+export interface SubscribePlanRequest {
+  plan_tier: "free" | "monthly" | "yearly_unlimited";
+}
+
+export interface BillingPlansResponse {
+  plans: PlanDetailsDTO[];
+}
+

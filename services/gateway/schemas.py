@@ -186,3 +186,37 @@ class HealthModelsResponse(BaseModel):
     artifact_hashes: Dict[str, str]
     calibration_version: str
     capabilities: Dict[str, Any]
+
+
+# Billing & Token Quota Schemas
+class PlanDetailsDTO(BaseModel):
+    id: str
+    name: str
+    price_monthly: float
+    billing_period: str
+    annual_cost: float
+    token_limit_monthly: int
+    cost_per_operation_tokens: int
+    is_unlimited: bool
+    features: List[str]
+    badge: Optional[str] = None
+
+
+class UserSubscriptionDTO(BaseModel):
+    user_id: str
+    plan_tier: str
+    tokens_remaining: int
+    tokens_limit: int
+    total_operations_used: int
+    is_unlimited: bool
+    status: str
+    renews_at_epoch: int
+
+
+class SubscribePlanRequest(BaseModel):
+    plan_tier: str = Field(..., description="'free' | 'monthly' | 'yearly_unlimited'")
+
+
+class BillingPlansResponse(BaseModel):
+    plans: List[PlanDetailsDTO]
+
