@@ -30,6 +30,7 @@ export default function StudioPage() {
   // Navigation & View Mode
   const [activeTab, setActiveTab] = useState<"plagiarism" | "ai_detect" | "paraphrase" | "humanize">("paraphrase");
   const [viewMode, setViewMode] = useState<"editor" | "pdf">("editor");
+  const [mobilePane, setMobilePane] = useState<"split" | "input" | "output" | "inspector">("split");
 
   // Content state
   const [inputText, setInputText] = useState<string>(
@@ -327,17 +328,17 @@ export default function StudioPage() {
 
   return (
     <div className="flex flex-col h-screen w-screen overflow-hidden bg-neutral-950 text-neutral-100 font-sans">
-      {/* 1. TOP STUDIO TOOLBAR */}
-      <header className="flex items-center justify-between px-6 py-2.5 border-b border-neutral-800 bg-neutral-900/90 backdrop-blur z-20">
-        <div className="flex items-center gap-6">
+      {/* 1. TOP STUDIO TOOLBAR (Responsive across Mobile, Tablet, Laptop, Desktop) */}
+      <header className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between px-4 sm:px-6 py-2.5 border-b border-neutral-800 bg-neutral-900/90 backdrop-blur z-20 gap-3">
+        <div className="flex flex-wrap items-center justify-between xl:justify-start gap-3 sm:gap-6">
           <div className="flex items-center gap-2">
             <span className="w-3 h-3 rounded-full bg-blue-500 animate-pulse" />
             <span className="font-bold text-sm tracking-wide text-white">PARAPHRASE STUDIO</span>
             <span className="text-[10px] uppercase px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 font-mono">v2.0 Custom-AI</span>
           </div>
 
-          {/* Engine Tabs */}
-          <nav className="flex items-center gap-1 bg-neutral-950 p-1 rounded-lg border border-neutral-800">
+          {/* Engine Tabs (Responsive horizontal scroll on mobile) */}
+          <nav className="flex items-center gap-1 bg-neutral-950 p-1 rounded-lg border border-neutral-800 overflow-x-auto max-w-full">
             {(
               [
                 { id: "paraphrase", label: "Paraphrase" },
@@ -349,7 +350,7 @@ export default function StudioPage() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors ${
+                className={`whitespace-nowrap px-3 py-1 text-xs font-semibold rounded-md transition-colors ${
                   activeTab === tab.id
                     ? "bg-neutral-800 text-white shadow-sm"
                     : "text-neutral-400 hover:text-white"
@@ -359,10 +360,34 @@ export default function StudioPage() {
               </button>
             ))}
           </nav>
+
+          {/* Mobile Workspace Pane Switcher (Mobile & Tablet only) */}
+          <div className="flex lg:hidden items-center gap-1 bg-neutral-950 p-1 rounded-lg border border-neutral-800 text-xs">
+            {(
+              [
+                { id: "split", label: "Split" },
+                { id: "input", label: "Input" },
+                { id: "output", label: "Output" },
+                { id: "inspector", label: "Audit" },
+              ] as const
+            ).map((pane) => (
+              <button
+                key={pane.id}
+                onClick={() => setMobilePane(pane.id)}
+                className={`px-2 py-0.5 text-[11px] font-medium rounded transition-colors ${
+                  mobilePane === pane.id
+                    ? "bg-blue-600 text-white"
+                    : "text-neutral-400 hover:text-white"
+                }`}
+              >
+                {pane.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Action Controls & FERPA Status */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between xl:justify-end gap-2 sm:gap-3">
           {/* Token Quota Badge ($3.89/mo = 50 tokens, $2/mo = Unlimited) */}
           <TokenQuotaBadge
             tokensRemaining={tokensRemaining}
@@ -372,7 +397,7 @@ export default function StudioPage() {
             onClickUpgrade={() => setIsUpgradeModalOpen(true)}
           />
 
-          <div className="flex items-center gap-1.5 text-xs text-neutral-400 border-l border-neutral-800 pl-3">
+          <div className="hidden sm:flex items-center gap-1.5 text-xs text-neutral-400 border-l border-neutral-800 pl-3">
             <span>Repo Mode:</span>
             <select
               value={repositoryMode}
@@ -385,18 +410,18 @@ export default function StudioPage() {
             </select>
           </div>
 
-          <div className="flex items-center gap-1 border-l border-neutral-800 pl-3">
+          <div className="flex items-center gap-1 sm:border-l sm:border-neutral-800 sm:pl-3">
             <button
               onClick={() => setViewMode(viewMode === "editor" ? "pdf" : "editor")}
               className="px-2.5 py-1 text-xs font-medium rounded border border-neutral-700 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 transition-colors"
             >
-              {viewMode === "editor" ? "View PDF Overlay" : "View Split Editor"}
+              {viewMode === "editor" ? "PDF View" : "Split View"}
             </button>
             {activeTab === "paraphrase" && (
               <button
                 onClick={handleParaphrase}
                 disabled={isStreaming}
-                className="px-4 py-1.5 text-xs font-bold rounded bg-blue-600 hover:bg-blue-500 text-white transition-colors disabled:opacity-50"
+                className="px-4 py-1.5 text-xs font-bold rounded bg-blue-600 hover:bg-blue-500 text-white transition-colors disabled:opacity-50 shadow-sm"
               >
                 {isStreaming ? "Streaming..." : "Paraphrase"}
               </button>
@@ -405,7 +430,7 @@ export default function StudioPage() {
               <button
                 onClick={handleHumanize}
                 disabled={isStreaming}
-                className="px-4 py-1.5 text-xs font-bold rounded bg-indigo-600 hover:bg-indigo-500 text-white transition-colors disabled:opacity-50"
+                className="px-4 py-1.5 text-xs font-bold rounded bg-indigo-600 hover:bg-indigo-500 text-white transition-colors disabled:opacity-50 shadow-sm"
               >
                 {isStreaming ? "Streaming..." : "Humanize"}
               </button>
@@ -413,7 +438,7 @@ export default function StudioPage() {
             {activeTab === "plagiarism" && (
               <button
                 onClick={handleCheckPlagiarism}
-                className="px-4 py-1.5 text-xs font-bold rounded bg-rose-600 hover:bg-rose-500 text-white transition-colors"
+                className="px-4 py-1.5 text-xs font-bold rounded bg-rose-600 hover:bg-rose-500 text-white transition-colors shadow-sm"
               >
                 Scan Plagiarism
               </button>
@@ -421,7 +446,7 @@ export default function StudioPage() {
             {activeTab === "ai_detect" && (
               <button
                 onClick={handleCheckAI}
-                className="px-4 py-1.5 text-xs font-bold rounded bg-cyan-600 hover:bg-cyan-500 text-white transition-colors"
+                className="px-4 py-1.5 text-xs font-bold rounded bg-cyan-600 hover:bg-cyan-500 text-white transition-colors shadow-sm"
               >
                 Analyze AI
               </button>
@@ -431,19 +456,19 @@ export default function StudioPage() {
       </header>
 
       {/* 2. SUB-TOOLBAR FOR CONTROLS (Synonym Slider, Freeze Words) */}
-      <div className="flex items-center gap-6 px-6 py-2 border-b border-neutral-800/80 bg-neutral-900/40 text-xs">
-        <div className="w-80">
+      <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3 md:gap-6 px-4 sm:px-6 py-2.5 border-b border-neutral-800/80 bg-neutral-900/40 text-xs">
+        <div className="w-full md:w-80 shrink-0">
           <SynonymSlider value={synonymLevel} onChange={setSynonymLevel} />
         </div>
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
           <FreezeWordChips freezeWords={freezeWords} onChange={setFreezeWords} />
         </div>
       </div>
 
       {/* 3. MAIN WORKSPACE: CENTER CANVAS + RIGHT INSPECTOR RAIL */}
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-col lg:flex-row flex-1 overflow-y-auto lg:overflow-hidden">
         {/* Center Canvas */}
-        <main className="flex-1 flex flex-col p-4 overflow-y-auto bg-neutral-950">
+        <main className={`flex-1 flex flex-col p-3 sm:p-4 bg-neutral-950 min-w-0 ${mobilePane === "inspector" ? "hidden lg:flex" : "flex"}`}>
           {viewMode === "pdf" ? (
             <PDFViewer
               coordinateBoxes={pdfBoxes}
@@ -451,9 +476,9 @@ export default function StudioPage() {
               onBoxClick={(b) => setActiveHighlightId(b.id)}
             />
           ) : (
-            <div className="grid grid-cols-2 gap-4 h-full">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 h-full min-h-[500px]">
               {/* Left Pane: Original Input Draft */}
-              <div className="flex flex-col h-full rounded-lg border border-neutral-800 bg-neutral-900/30 overflow-hidden">
+              <div className={`flex flex-col h-full rounded-lg border border-neutral-800 bg-neutral-900/30 overflow-hidden min-h-[250px] lg:min-h-0 ${mobilePane === "output" ? "hidden lg:flex" : "flex"}`}>
                 <div className="flex items-center justify-between px-3 py-2 border-b border-neutral-800 bg-neutral-900/60 text-xs font-medium text-neutral-400">
                   <span>Input Manuscript ({countWords(inputText)} words)</span>
                   <span>Raw Text</span>
@@ -469,7 +494,7 @@ export default function StudioPage() {
               </div>
 
               {/* Right Pane: Interactive Tiptap Decoration & Diff Surface */}
-              <div className="flex flex-col h-full rounded-lg border border-neutral-800 bg-neutral-900/30 overflow-hidden">
+              <div className={`flex flex-col h-full rounded-lg border border-neutral-800 bg-neutral-900/30 overflow-hidden min-h-[250px] lg:min-h-0 ${mobilePane === "input" ? "hidden lg:flex" : "flex"}`}>
                 <div className="flex items-center justify-between px-3 py-2 border-b border-neutral-800 bg-neutral-900/60 text-xs font-medium text-neutral-400">
                   <span>Output & Interactive Breakdown ({countWords(outputText || inputText)} words)</span>
                   <div className="flex items-center gap-2">
@@ -494,7 +519,7 @@ export default function StudioPage() {
         </main>
 
         {/* Right Inspector Rail */}
-        <aside className="w-80 border-l border-neutral-800 bg-neutral-900/60 flex flex-col p-4 gap-4 overflow-y-auto">
+        <aside className={`w-full lg:w-80 border-t lg:border-t-0 lg:border-l border-neutral-800 bg-neutral-900/60 flex flex-col p-4 gap-4 shrink-0 overflow-y-auto ${mobilePane === "input" || mobilePane === "output" ? "hidden lg:flex" : "flex"}`}>
           <h2 className="text-xs uppercase tracking-wider font-bold text-neutral-400">Academic Audit & Triage</h2>
 
           {/* Similarity Gauge */}
