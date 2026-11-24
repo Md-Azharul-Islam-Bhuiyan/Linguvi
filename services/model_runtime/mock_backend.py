@@ -219,17 +219,30 @@ class MockAIDetector(CustomAIDetector):
     async def analyze_prose(self, normalized_text: str, word_count: int) -> DetectionResult:
         words = normalized_text.split()
         if word_count < 300:
-            # Below qualifying prose gate
+            # Score directly via heuristic probe for sentence and short-sample testing
+            h_p, a_p, m_p, air = await self.score_window(normalized_text)
+            pred_class = "ai" if a_p >= 0.50 else "human" if h_p >= 0.60 else "mixed"
+            raw_pct = int(round(a_p * 100))
+            if 1 <= raw_pct <= 19:
+                display_score = "*%"
+                asterisk_suppressed = True
+            elif raw_pct == 0:
+                display_score = "0%"
+                asterisk_suppressed = False
+            else:
+                display_score = f"{raw_pct}%"
+                asterisk_suppressed = False
+
             return DetectionResult(
-                human_prob=1.0,
-                ai_prob=0.0,
-                mixed_prob=0.0,
-                predicted_class="human",
-                aux_air_probe_score=None,
-                calibrated_score=0.0,
-                display_score="0%",
-                asterisk_suppressed=False,
-                window_scores=[],
+                human_prob=round(h_p, 4),
+                ai_prob=round(a_p, 4),
+                mixed_prob=round(m_p, 4),
+                predicted_class=pred_class,
+                aux_air_probe_score=round(air, 4) if air else None,
+                calibrated_score=round(a_p, 4),
+                display_score=display_score,
+                asterisk_suppressed=asterisk_suppressed,
+                window_scores=[{"start_word": 0, "end_word": len(words), "ai_score": a_p, "human_score": h_p, "class": pred_class}],
             )
 
         # Slide 250-word windows with 125-word stride

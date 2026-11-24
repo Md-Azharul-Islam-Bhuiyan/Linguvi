@@ -196,64 +196,63 @@ export default function StudioPage() {
     }
   };
 
+  const extractSentences = (text: string) => {
+    const sentenceRegex = /[^.!?]+[.!?]+|\S+/g;
+    const sentences: { text: string; start: number; end: number; index: number }[] = [];
+    let match;
+    let idx = 0;
+    while ((match = sentenceRegex.exec(text)) !== null) {
+      sentences.push({
+        text: match[0].trim(),
+        start: match.index,
+        end: match.index + match[0].length,
+        index: idx++,
+      });
+    }
+    return sentences.length > 0 ? sentences : [{ text: text, start: 0, end: text.length, index: 0 }];
+  };
+
   // Run Plagiarism Check
   const handleCheckPlagiarism = async () => {
     if (!isUnlimited && tokensRemaining <= 0) {
       setIsUpgradeModalOpen(true);
       return;
     }
+    setIsStreaming(true);
     try {
+      const sentences = extractSentences(inputText);
       const job = await apiClient.startPlagiarismCheck({
         document_id: "doc-web-client",
         raw_text: inputText,
         normalized_text: inputText,
-        sentences: [{ text: inputText, start: 0, end: inputText.length, index: 0 }],
+        sentences: sentences,
         repository_mode: repositoryMode,
       });
       onTokenUsed();
 
-      setPlagiarismReport({
-        document_id: "doc-web-client",
-        similarity_score: 28.5,
-        band: "25-49%",
-        total_eligible_words: countWords(inputText),
-        deduplicated_matched_words: 18,
-        matched_word_indices: [0, 1, 2, 3],
-        sources: [
-          {
-            source_id: "pub_001",
-            title: "Journal of Machine Learning Research: Conformal Risk Control",
-            url: "https://doi.org/10.1016/j.jmlr.2024.01",
-            source_type: "publication",
-            matched_words: 12,
-          },
-          {
-            source_id: "web_001",
-            title: "Stanford NLP Group: Robust Text Normalization",
-            url: "https://nlp.stanford.edu",
-            source_type: "internet",
-            matched_words: 6,
-          },
-        ],
-        spans: [
-          {
-            query_start: 0,
-            query_end: 98,
-            source_id: "pub_001",
-            source_title: "JMLR 2024",
-            source_start: 0,
-            source_end: 98,
-            match_type: "verbatim",
-            score: 0.98,
-            pdf_boxes: [],
-          },
-        ],
-        exclusion_filters: { quotes: false, bib: true },
-      });
+      let report: PlagiarismReportResponse | null = null;
+      for (let i = 0; i < 30; i++) {
+        await new Promise((r) => setTimeout(r, 100));
+        const status = await apiClient.getJobStatus(job.job_id);
+        if (status.status === "completed" && status.result) {
+          report = status.result;
+          break;
+        }
+        if (status.status === "failed") {
+          break;
+        }
+      }
+
+      if (report) {
+        setPlagiarismReport(report);
+        setOutputText(inputText);
+      }
     } catch (err: any) {
       if (err?.message?.includes("402") || err?.message?.includes("quota")) {
         setIsUpgradeModalOpen(true);
       }
+    } finally {
+      setIsStreaming(false);
     }
   };
 
@@ -301,18 +300,23 @@ export default function StudioPage() {
       setIsUpgradeModalOpen(true);
       return;
     }
+    setIsStreaming(true);
     try {
+      const sentences = extractSentences(inputText);
       const res = await apiClient.analyzeAIDetection({
         document_id: "doc-web-client",
         normalized_text: inputText,
-        sentences: [{ text: inputText, start: 0, end: inputText.length, index: 0 }],
+        sentences: sentences,
       });
       onTokenUsed();
       setAiReport(res);
+      setOutputText(inputText);
     } catch (err: any) {
       if (err?.message?.includes("402") || err?.message?.includes("quota")) {
         setIsUpgradeModalOpen(true);
       }
+    } finally {
+      setIsStreaming(false);
     }
   };
 
@@ -389,6 +393,15 @@ export default function StudioPage() {
         to: span.query_end,
         type: "plagiarism",
         sourceId: span.source_id,
+      });
+    }
+  }
+  if (aiReport && !aiReport.asterisk_suppressed && aiReport.segment_spans) {
+    for (const span of aiReport.segment_spans) {
+      currentDecorations.push({
+        from: span.start_char,
+        to: span.end_char,
+        type: span.classification === "ai_generated" ? "ai-generated" : "ai-paraphrased",
       });
     }
   }
@@ -701,22 +714,46 @@ export default function StudioPage() {
                       <button
                         type="button"
                         onClick={handleCheckPlagiarism}
-                        disabled={!inputText.trim()}
+                        disabled={isStreaming || !inputText.trim()}
                         className="px-6 py-2.5 rounded-xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-rose-600 via-red-600 to-amber-600 hover:from-rose-500 hover:to-red-500 active:scale-[0.98] shadow-lg shadow-rose-500/25 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                       >
-                        <span className="text-base">🛡️</span>
-                        <span>Scan Turnitin Plagiarism</span>
+                        {isStreaming ? (
+                          <>
+                            <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24">
+                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                            </svg>
+                            <span>Scanning Plagiarism...</span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="text-base">🛡️</span>
+                            <span>Scan Turnitin Plagiarism</span>
+                          </>
+                        )}
                       </button>
                     )}
                     {activeTab === "ai_detect" && (
                       <button
                         type="button"
                         onClick={handleCheckAI}
-                        disabled={!inputText.trim()}
+                        disabled={isStreaming || !inputText.trim()}
                         className="px-6 py-2.5 rounded-xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-600 hover:from-cyan-500 hover:to-blue-500 active:scale-[0.98] shadow-lg shadow-cyan-500/25 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                       >
-                        <span className="text-base">🔍</span>
-                        <span>Analyze AI Probability</span>
+                        {isStreaming ? (
+                          <>
+                            <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24">
+                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                            </svg>
+                            <span>Analyzing AI...</span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="text-base">🔍</span>
+                            <span>Analyze AI Probability</span>
+                          </>
+                        )}
                       </button>
                     )}
                   </div>
@@ -756,7 +793,8 @@ export default function StudioPage() {
                     onChange={setOutputText}
                     className="relative w-full h-full min-h-[220px] bg-transparent text-neutral-100 leading-relaxed font-sans text-sm md:text-base outline-none"
                     decorationsState={{
-                      plagiarismSpans: currentDecorations,
+                      plagiarismSpans: currentDecorations.filter((d) => d.type === "plagiarism"),
+                      aiSpans: currentDecorations.filter((d) => d.type === "ai-generated" || d.type === "ai-paraphrased"),
                       isAIAsteriskSuppressed: aiReport?.asterisk_suppressed ?? false,
                     }}
                     onSourceTap={(sId) => setActiveHighlightId(sId === "pub_001" ? "box-1" : "box-2")}
