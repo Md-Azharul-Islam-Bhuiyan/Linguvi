@@ -152,7 +152,7 @@ export const PlanPricingCards: React.FC<PlanPricingCardsProps> = ({
 
               {/* Feature list */}
               <ul className="mt-5 space-y-2 text-xs text-neutral-300">
-                {plan.features.map((feat, idx) => (
+                {plan.features.map((feat: string, idx: number) => (
                   <li key={idx} className="flex items-start gap-2">
                     <span className="text-blue-400 font-bold">✓</span>
                     <span>{feat}</span>

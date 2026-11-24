@@ -7,6 +7,9 @@
     "build": "tsc -b",
     "clean": "rimraf dist"
   },
+  "dependencies": {
+    "@paraphrase/api-client": "workspace:*"
+  },
   "peerDependencies": {
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

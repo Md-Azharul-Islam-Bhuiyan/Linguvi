@@ -260,7 +260,7 @@ export interface PlagiarismResolutionResponseDTO {
   preserved_freeze_words: string[];
   nli_factual_score: number;
   factual_parity_passed: boolean;
-  diffs: DiffItem[];
+  diffs: DiffDTO[];
   turnitin_bypass_guarantee: string;
   summary_notes: string;
 }

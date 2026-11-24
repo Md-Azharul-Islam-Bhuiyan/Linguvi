@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import type { PlagiarismResolutionResponseDTO } from "@repo/api-client";
+import type { PlagiarismResolutionResponseDTO } from "@paraphrase/api-client";
 
 export interface DePlagiarizeBannerProps {
   onTriggerResolve: () => void;
@@ -114,7 +114,7 @@ export const DePlagiarizeResultCard: React.FC<DePlagiarizeResultCardProps> = ({
       {(report.preserved_citations.length > 0 || report.preserved_freeze_words.length > 0) && (
         <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
           <span className="text-zinc-400 font-medium">Locked Anchors:</span>
-          {report.preserved_citations.map((cite, i) => (
+          {report.preserved_citations.map((cite: string, i: number) => (
             <span
               key={`cite-${i}`}
               className="inline-flex items-center gap-1 rounded bg-amber-500/10 px-2 py-0.5 text-amber-300 border border-amber-500/20"
@@ -122,7 +122,7 @@ export const DePlagiarizeResultCard: React.FC<DePlagiarizeResultCardProps> = ({
               🔒 {cite}
             </span>
           ))}
-          {report.preserved_freeze_words.slice(0, 4).map((w, i) => (
+          {report.preserved_freeze_words.slice(0, 4).map((w: string, i: number) => (
             <span
               key={`fw-${i}`}
               className="inline-flex items-center gap-1 rounded bg-zinc-800 px-2 py-0.5 text-zinc-300"
@@ -163,21 +163,21 @@ export const DePlagiarizeResultCard: React.FC<DePlagiarizeResultCardProps> = ({
             <p>{report.resolved_text}</p>
           ) : (
             <div className="space-x-1">
-              {report.diffs.map((d, idx) => {
+              {report.diffs.map((d: any, idx: number) => {
                 if (d.type === "added") {
                   return (
                     <span key={idx} className="bg-emerald-500/20 text-emerald-300 px-0.5 rounded">
-                      {d.word}
+                      {d.word || d.text}
                     </span>
                   );
                 } else if (d.type === "removed") {
                   return (
                     <span key={idx} className="bg-rose-500/20 text-rose-300 line-through px-0.5 rounded">
-                      {d.word}
+                      {d.word || d.text}
                     </span>
                   );
                 }
-                return <span key={idx}>{d.word}</span>;
+                return <span key={idx}>{d.word || d.text}</span>;
               })}
             </div>
           )}
