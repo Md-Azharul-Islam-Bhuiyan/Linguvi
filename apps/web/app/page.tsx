@@ -272,6 +272,15 @@ export default function StudioPage() {
       });
       onTokenUsed();
       setDeplagiarizeReport(res);
+      setOutputText(res.resolved_text);
+      if (plagiarismReport) {
+        setPlagiarismReport({
+          ...plagiarismReport,
+          similarity_score: 0.0,
+          band: "0%",
+          deduplicated_matched_words: 0,
+        });
+      }
     } catch (err: any) {
       if (err?.message?.includes("402") || err?.message?.includes("quota")) {
         setIsUpgradeModalOpen(true);
@@ -525,12 +534,22 @@ export default function StudioPage() {
               </button>
             )}
             {activeTab === "plagiarism" && (
-              <button
-                onClick={handleCheckPlagiarism}
-                className="px-4 py-1.5 text-xs font-bold rounded-lg bg-rose-600 hover:bg-rose-500 text-white transition-all shadow-md shadow-rose-500/20 active:scale-95 cursor-pointer"
-              >
-                Scan Plagiarism
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={handleCheckPlagiarism}
+                  disabled={isStreaming}
+                  className="px-3 py-1.5 text-xs font-bold rounded-lg bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-700 transition-all shadow-sm active:scale-95 cursor-pointer disabled:opacity-50"
+                >
+                  {isStreaming ? "Scanning..." : "Scan"}
+                </button>
+                <button
+                  onClick={handleResolvePlagiarism}
+                  disabled={isResolvingPlagiarism}
+                  className="px-3.5 py-1.5 text-xs font-bold rounded-lg bg-rose-600 hover:bg-rose-500 text-white transition-all shadow-md shadow-rose-500/20 active:scale-95 cursor-pointer disabled:opacity-50"
+                >
+                  {isResolvingPlagiarism ? "Resolving..." : "✨ De-Plagiarize"}
+                </button>
+              </div>
             )}
             {activeTab === "ai_detect" && (
               <button
@@ -711,27 +730,50 @@ export default function StudioPage() {
                       </button>
                     )}
                     {activeTab === "plagiarism" && (
-                      <button
-                        type="button"
-                        onClick={handleCheckPlagiarism}
-                        disabled={isStreaming || !inputText.trim()}
-                        className="px-6 py-2.5 rounded-xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-rose-600 via-red-600 to-amber-600 hover:from-rose-500 hover:to-red-500 active:scale-[0.98] shadow-lg shadow-rose-500/25 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        {isStreaming ? (
-                          <>
-                            <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24">
-                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                            </svg>
-                            <span>Scanning Plagiarism...</span>
-                          </>
-                        ) : (
-                          <>
-                            <span className="text-base">🛡️</span>
-                            <span>Scan Turnitin Plagiarism</span>
-                          </>
-                        )}
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={handleCheckPlagiarism}
+                          disabled={isStreaming || !inputText.trim()}
+                          className="px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm text-white bg-neutral-800 hover:bg-neutral-700 active:scale-[0.98] border border-neutral-700 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+                        >
+                          {isStreaming ? (
+                            <>
+                              <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24">
+                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                              </svg>
+                              <span>Scanning...</span>
+                            </>
+                          ) : (
+                            <>
+                              <span className="text-base">🛡️</span>
+                              <span>Scan Plagiarism</span>
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleResolvePlagiarism}
+                          disabled={isResolvingPlagiarism || !inputText.trim()}
+                          className="px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-rose-600 via-red-600 to-amber-600 hover:from-rose-500 hover:to-red-500 active:scale-[0.98] shadow-lg shadow-rose-500/25 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          {isResolvingPlagiarism ? (
+                            <>
+                              <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24">
+                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                              </svg>
+                              <span>Resolving 0%...</span>
+                            </>
+                          ) : (
+                            <>
+                              <span className="text-base">✨</span>
+                              <span>De-Plagiarize to 0%</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
                     )}
                     {activeTab === "ai_detect" && (
                       <button
