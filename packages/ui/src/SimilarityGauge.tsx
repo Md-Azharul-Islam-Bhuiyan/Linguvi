@@ -18,14 +18,18 @@ export const SimilarityGauge: React.FC<SimilarityGaugeProps> = ({ score, band, s
   const colors = BAND_COLORS[band] || BAND_COLORS["0%"]!;
   const sizeClasses = {
     sm: "w-16 h-16 text-sm",
-    md: "w-24 h-24 text-xl",
-    lg: "w-32 h-32 text-2xl",
+    md: "w-28 h-28 text-2xl",
+    lg: "w-36 h-36 text-3xl",
   }[size];
 
   return (
-    <div className={`relative flex flex-col items-center justify-center rounded-full border-4 ${colors.ring} ${colors.bg} ${sizeClasses} font-bold`}>
-      <span className={colors.text}>{score}%</span>
-      <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{band}</span>
+    <div
+      className={`relative flex flex-col items-center justify-center rounded-full border-4 ${colors.ring} ${colors.bg} ${sizeClasses} font-extrabold shadow-xl shadow-blue-500/10 transition-all`}
+    >
+      <span className={`${colors.text} tracking-tight font-black`}>{score}%</span>
+      <span className="text-[10px] uppercase tracking-wider text-neutral-400 font-mono font-semibold mt-0.5">
+        {band} Match
+      </span>
     </div>
   );
 };

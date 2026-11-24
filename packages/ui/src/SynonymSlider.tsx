@@ -19,20 +19,23 @@ export const SynonymSlider: React.FC<SynonymSliderProps> = ({ value, onChange, d
   return (
     <div className="flex flex-col gap-1.5 w-full">
       <div className="flex items-center justify-between text-xs font-medium">
-        <span className="text-foreground">{current.label}</span>
-        <span className="text-muted-foreground text-[11px]">{current.desc}</span>
+        <div className="flex items-center gap-1.5">
+          <span className="text-neutral-400 font-semibold">Intensity:</span>
+          <span className="font-bold text-blue-400">{current.label}</span>
+        </div>
+        <span className="text-neutral-500 text-[11px] hidden sm:inline truncate max-w-[200px]">{current.desc}</span>
       </div>
-      <div className="grid grid-cols-4 gap-1 p-1 bg-muted/40 rounded-lg border border-border">
+      <div className="grid grid-cols-4 gap-1 p-1 bg-neutral-950/80 rounded-xl border border-neutral-800/90 shadow-inner">
         {([1, 2, 3, 4] as const).map((level) => (
           <button
             key={level}
             type="button"
             disabled={disabled}
             onClick={() => onChange(level)}
-            className={`py-1 text-xs font-semibold rounded transition-colors ${
+            className={`py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
               value === level
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/20"
+                : "text-neutral-400 hover:text-neutral-200 hover:bg-neutral-900"
             }`}
           >
             Level {level}

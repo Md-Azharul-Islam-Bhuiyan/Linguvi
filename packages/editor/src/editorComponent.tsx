@@ -23,6 +23,7 @@ export interface EditorProps {
   thesaurusCandidates?: SynonymCandidateDTO[];
   thesaurusLoading?: boolean;
   readOnly?: boolean;
+  className?: string;
 }
 
 export const ManuscriptEditor: React.FC<EditorProps> = ({
@@ -34,6 +35,7 @@ export const ManuscriptEditor: React.FC<EditorProps> = ({
   thesaurusCandidates = [],
   thesaurusLoading = false,
   readOnly = false,
+  className,
 }) => {
   const [popoverPos, setPopoverPos] = useState<{ x: number; y: number } | null>(null);
   const [activeWord, setActiveWord] = useState<string>("");
@@ -111,7 +113,13 @@ export const ManuscriptEditor: React.FC<EditorProps> = ({
   }, [content, activeDecorations, onSourceTap]);
 
   return (
-    <div className="relative w-full h-full min-h-[300px] p-4 bg-background text-foreground rounded-lg border border-border overflow-y-auto leading-relaxed font-sans text-sm md:text-base">
+    <div
+      className={
+        className !== undefined
+          ? className
+          : "relative w-full h-full min-h-[300px] p-4 bg-background text-foreground rounded-lg border border-border overflow-y-auto leading-relaxed font-sans text-sm md:text-base"
+      }
+    >
       <div className="whitespace-pre-wrap">{renderedContent}</div>
 
       <ThesaurusPopover

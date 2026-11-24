@@ -29,18 +29,21 @@ export const FreezeWordChips: React.FC<FreezeWordChipsProps> = ({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5 p-2 rounded-lg border border-border bg-background min-h-[42px]">
+    <div className="flex flex-wrap items-center gap-1.5 px-3 py-1.5 rounded-xl border border-neutral-800/90 bg-neutral-950/70 min-h-[38px] shadow-inner focus-within:border-amber-500/50 transition-colors">
+      <span className="text-[11px] font-semibold text-neutral-400 mr-1 flex items-center gap-1">
+        <span>🔒</span>
+        <span>Locked Entities:</span>
+      </span>
       {freezeWords.map((word) => (
         <span
           key={word}
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+          className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 shadow-sm"
         >
-          <span>🔒</span>
           <span>{word}</span>
           <button
             type="button"
             onClick={() => removeWord(word)}
-            className="hover:text-destructive focus:outline-none"
+            className="text-amber-400/70 hover:text-rose-400 focus:outline-none transition-colors ml-0.5 font-bold cursor-pointer"
           >
             ×
           </button>
@@ -51,8 +54,8 @@ export const FreezeWordChips: React.FC<FreezeWordChipsProps> = ({
         value={inputValue}
         onChange={(e) => setInputValue(e.target.value)}
         onKeyDown={handleKeyDown}
-        placeholder={freezeWords.length === 0 ? placeholder : "Add more..."}
-        className="flex-1 min-w-[120px] bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
+        placeholder={freezeWords.length === 0 ? placeholder : "Add phrase to lock..."}
+        className="flex-1 min-w-[130px] bg-transparent text-xs text-neutral-200 outline-none placeholder:text-neutral-500 font-sans"
       />
     </div>
   );
