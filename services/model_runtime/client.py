@@ -171,9 +171,26 @@ class RemoteCustomClient(
         async with httpx.AsyncClient(timeout=self.timeout) as client:
             async with client.stream("POST", f"{self.base_url}/v1/rewrite/stream", json=payload) as response:
                 response.raise_for_status()
-                async for chunk in response.aiter_text():
-                    if chunk:
-                        yield chunk
+                buffer = ""
+                async for text_part in response.aiter_text():
+                    if not text_part:
+                        continue
+                    buffer += text_part
+                    while "\n\n" in buffer:
+                        event, buffer = buffer.split("\n\n", 1)
+                        for line in event.splitlines():
+                            if line.startswith("data:"):
+                                raw_data = line[5:].strip()
+                                if raw_data == "[DONE]":
+                                    return
+                                try:
+                                    import json as _json
+                                    parsed = _json.loads(raw_data)
+                                    if "delta" in parsed:
+                                        yield parsed["delta"]
+                                except Exception:
+                                    if raw_data:
+                                        yield raw_data
 
     async def verify_faithfulness(
         self,

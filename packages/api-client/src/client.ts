@@ -35,7 +35,17 @@ export class ApiClient {
 
   constructor(config: ApiClientConfig) {
     this.baseUrl = config.baseUrl.replace(/\/+$/, "");
-    this.fetchFn = config.fetchFn || fetch;
+    const customFetch = config.fetchFn;
+    this.fetchFn = (url: string, init?: RequestInit) => {
+      if (customFetch) {
+        const targetThis = typeof window !== "undefined" ? window : globalThis;
+        return customFetch.call(targetThis, url, init);
+      }
+      if (typeof window !== "undefined" && typeof window.fetch === "function") {
+        return window.fetch.call(window, url, init);
+      }
+      return globalThis.fetch(url, init);
+    };
   }
 
   private async request<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -44,7 +54,8 @@ export class ApiClient {
       "Content-Type": "application/json",
       ...(options.headers || {}),
     };
-    const response = await this.fetchFn(url, { ...options, headers });
+    const execFetch = this.fetchFn;
+    const response = await execFetch(url, { ...options, headers });
     if (!response.ok) {
       const errBody = await response.text();
       throw new Error(`API Error [${response.status}] ${response.statusText}: ${errBody}`);
@@ -55,7 +66,8 @@ export class ApiClient {
   // Ingestion
   async ingestDocument(formData: FormData): Promise<DocumentIngestResponse> {
     const url = `${this.baseUrl}/v1/documents/ingest`;
-    const response = await this.fetchFn(url, {
+    const execFetch = this.fetchFn;
+    const response = await execFetch(url, {
       method: "POST",
       body: formData,
     });

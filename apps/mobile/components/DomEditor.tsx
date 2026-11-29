@@ -9,10 +9,13 @@
 'use dom';
 
 import React from 'react';
-import { ManuscriptEditor } from '@paraphrase/editor';
+import { ManuscriptEditor, InlineDecorationItem } from '@paraphrase/editor';
 
 export interface DomEditorProps {
   content: string;
+  aiSpans?: InlineDecorationItem[];
+  plagiarismSpans?: InlineDecorationItem[];
+  isAIAsteriskSuppressed?: boolean;
   onTextChange?: (newText: string) => Promise<void>;
   onWordClick?: (word: string) => Promise<void>;
   dom?: {
@@ -22,13 +25,21 @@ export interface DomEditorProps {
 
 export default function DomEditor({
   content,
+  aiSpans = [],
+  plagiarismSpans = [],
+  isAIAsteriskSuppressed = false,
   onTextChange,
   onWordClick,
 }: DomEditorProps) {
   return (
-    <div style={{ width: '100%', height: '100%', minHeight: 400, backgroundColor: '#0a0a0c', color: '#ededed' }}>
+    <div style={{ width: '100%', height: '100%', minHeight: 340, backgroundColor: '#0a0a0c', color: '#ededed' }}>
       <ManuscriptEditor
         content={content}
+        decorationsState={{
+          aiSpans,
+          plagiarismSpans,
+          isAIAsteriskSuppressed,
+        }}
         onChange={(text) => {
           if (onTextChange) {
             onTextChange(text);

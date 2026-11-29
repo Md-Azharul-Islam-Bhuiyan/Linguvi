@@ -32,8 +32,10 @@ Thumbs.db
 # Tauri
 apps/desktop/src-tauri/target/
 
-# Local env
+# Local env & downloaded/trained model weights & generated datasets
 .env
 .env.local
 .env.*.local
 *.log
+models/
+data/

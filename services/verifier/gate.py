@@ -30,10 +30,10 @@ class FactualPreservationGate:
 
     def check_number_and_date_parity(self, source: str, rewritten: str) -> Tuple[bool, List[str]]:
         warnings = []
-        # Match integers, decimals, percentages, currency, dates
-        pattern = r"\b(?:\$|€|£)?\d+(?:\.\d+)?%?(?:th|st|nd|rd)?\b"
-        src_tokens = set(re.findall(pattern, source))
-        tgt_tokens = set(re.findall(pattern, rewritten))
+        # Match integers, comma-grouped numbers (1,500), decimals, percentages, currency, dates
+        pattern = r"(?:\$|€|£)?\b\d+(?:,\d{3})*(?:\.\d+)?%?(?:th|st|nd|rd)?\b"
+        src_tokens = {re.sub(r"(?<=\d),(?=\d)", "", t) for t in re.findall(pattern, source)}
+        tgt_tokens = {re.sub(r"(?<=\d),(?=\d)", "", t) for t in re.findall(pattern, rewritten)}
 
         missing = src_tokens - tgt_tokens
         added = tgt_tokens - src_tokens

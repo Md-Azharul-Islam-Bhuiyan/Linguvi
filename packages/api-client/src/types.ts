@@ -42,7 +42,7 @@ export interface PlagiarismCheckRequest {
   document_id: string;
   raw_text: string;
   normalized_text: string;
-  sentences?: Array<Record<string, unknown>>;
+  sentences?: Array<{ text: string; start: number; end: number; index: number } | Record<string, unknown>>;
   exclude_quotes?: boolean;
   exclude_bibliography?: boolean;
   exclude_small_matches_words?: number;
@@ -98,7 +98,7 @@ export interface JobStatusResponse {
 export interface AIDetectRequest {
   document_id: string;
   normalized_text: string;
-  sentences?: Array<Record<string, unknown>>;
+  sentences?: Array<{ text: string; start: number; end: number; index: number } | Record<string, unknown>>;
 }
 
 export interface AISegmentDTO {
@@ -107,6 +107,7 @@ export interface AISegmentDTO {
   classification: "ai_generated" | "ai_paraphrased";
   score: number;
   sentence_index?: number | null;
+  reasons?: string[];
 }
 
 export interface AIDetectResponse {
@@ -117,11 +118,14 @@ export interface AIDetectResponse {
   conformal_alpha: number;
   qualifying_word_count: number;
   is_prose_qualified: boolean;
-  status: "analyzed" | "insufficient_length";
+  status: string;
   asterisk_suppressed: boolean;
-  reliability_band: "reliable" | "low_confidence_suppressed" | "insufficient_length";
+  reliability_band: "reliable" | "low_confidence_suppressed" | "insufficient_length" | "short_sample_preliminary";
   segment_spans: AISegmentDTO[];
   human_review_disclaimer: string;
+  perplexity_score?: number;
+  burstiness_cv?: number;
+  signals?: string[];
 }
 
 export interface DiffDTO {
@@ -157,7 +161,9 @@ export interface ParaphraseResponseDTO {
 
 export interface HumanizeRequest {
   text: string;
-  target_register?: "academic" | "professional" | "editorial" | "conversational";
+  target_register?: "academic" | "professional" | "editorial" | "conversational" | "aggressive_bypass";
+  level?: 1 | 2 | 3 | 4;
+  seed?: number;
   freeze_words?: string[];
 }
 

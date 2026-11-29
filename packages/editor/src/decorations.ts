@@ -45,26 +45,39 @@ export function buildActiveDecorations(state: DecorationRenderState): InlineDeco
     }
   }
 
-  // Sort by start offset
-  return decorations.sort((a, b) => a.from - b.from);
+  // Sort by start offset and eliminate overlaps so ManuscriptEditor never duplicates text
+  const sorted = decorations.sort((a, b) => a.from - b.from || b.to - a.to);
+  const nonOverlapping: InlineDecorationItem[] = [];
+  let lastEnd = 0;
+
+  for (const item of sorted) {
+    if (item.to <= lastEnd) continue;
+    const clampedFrom = Math.max(item.from, lastEnd);
+    if (clampedFrom < item.to) {
+      nonOverlapping.push({ ...item, from: clampedFrom });
+      lastEnd = item.to;
+    }
+  }
+
+  return nonOverlapping;
 }
 
 export function getDecorationClass(item: InlineDecorationItem): string {
   switch (item.type) {
     case "plagiarism":
-      return `decoration-plagiarism bg-rose-500/20 text-rose-900 dark:text-rose-200 border-b-2 border-rose-500 cursor-pointer`;
+      return `decoration-plagiarism bg-rose-500/25 text-rose-200 border-b-2 border-rose-500 font-medium px-0.5 rounded cursor-pointer hover:bg-rose-500/35 transition-colors`;
     case "ai-generated":
-      return `decoration-ai-generated bg-cyan-500/20 text-cyan-900 dark:text-cyan-200 border-b border-cyan-500`;
+      return `decoration-ai-generated bg-rose-500/25 text-rose-200 border-b-2 border-rose-500 font-medium px-0.5 rounded cursor-pointer hover:bg-rose-500/35 transition-colors`;
     case "ai-paraphrased":
-      return `decoration-ai-paraphrased bg-purple-500/20 text-purple-900 dark:text-purple-200 border-b border-purple-500`;
+      return `decoration-ai-paraphrased bg-amber-500/25 text-amber-200 border-b-2 border-amber-500 font-medium px-0.5 rounded cursor-pointer`;
     case "diff-changed":
-      return `decoration-diff-changed underline decoration-orange-500 decoration-2 text-orange-950 dark:text-orange-200`;
+      return `decoration-diff-changed underline decoration-orange-500 decoration-2 text-orange-200`;
     case "diff-structural":
-      return `decoration-diff-structural underline decoration-yellow-500 decoration-wavy text-yellow-950 dark:text-yellow-200`;
+      return `decoration-diff-structural underline decoration-yellow-500 decoration-wavy text-yellow-200`;
     case "diff-unchanged":
-      return `decoration-diff-unchanged bg-blue-500/10 text-foreground`;
+      return `decoration-diff-unchanged bg-blue-500/10 text-neutral-200`;
     case "freeze-lock":
-      return `decoration-freeze-lock bg-amber-500/15 border-b-2 border-amber-500 font-medium`;
+      return `decoration-freeze-lock bg-amber-500/15 border-b-2 border-amber-500 font-medium text-amber-300`;
     default:
       return "";
   }

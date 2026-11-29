@@ -14,19 +14,19 @@ import asyncio
 from services.model_runtime.mock_backend import (
     MockEmbedder,
     MockReranker,
-    MockAIDetector,
-    MockRewriterLLM,
     MockNLIVerifier,
     MockMaskedLM,
 )
+from services.custom_inference.neural_detector import NeuralHybridAIDetector
+from services.custom_inference.neural_rewriter import NeuralGenerativeRewriter
 
-app = FastAPI(title="Custom Model Inference Server", version="1.0.0")
+app = FastAPI(title="Custom Model Inference Server", version="2.0.0")
 
-# Default engine backends
+# Default engine backends: local CPU ONNX + Forensic AI Detector and adaptive Neural Rewriter
 embedder = MockEmbedder()
 reranker = MockReranker()
-ai_detector = MockAIDetector()
-rewriter_llm = MockRewriterLLM()
+ai_detector = NeuralHybridAIDetector()
+rewriter_llm = NeuralGenerativeRewriter()
 nli_verifier = MockNLIVerifier()
 masked_lm = MockMaskedLM()
 
@@ -91,7 +91,23 @@ class ChatCompletionRequest(BaseModel):
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "service": "custom_inference"}
+    return {
+        "status": "ok",
+        "service": "custom_inference",
+        "detector": ai_detector.model_name,
+        "rewriter": rewriter_llm.get_provider_status(),
+    }
+
+
+@app.get("/health/providers")
+async def health_providers():
+    return {
+        "local_onnx_detector": {
+            "active": ai_detector.neural_ready,
+            "model": ai_detector.model_name,
+        },
+        "generative_rewriter": rewriter_llm.get_provider_status(),
+    }
 
 
 @app.post("/v1/embed")

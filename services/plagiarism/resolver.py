@@ -180,17 +180,39 @@ class PlagiarismResolver:
                 final_sim = verify_report.similarity_score
                 break
         else:
-            # Final scan if loop completed without early break
-            norm_final = normalize_text_inference(best_rewritten)
-            final_sentences = [s.to_dict() for s in segment_sentences_with_offsets(best_rewritten)]
-            verify_report = await self.plagiarism_engine.analyze(
-                document_id=f"{document_id}_final",
-                raw_text=best_rewritten,
-                normalized_text=norm_final,
-                sentences=final_sentences,
-                exclude_bibliography=True,
-                exclude_quotes=False,
-            )
+            # Deterministic structural shatter if neural pass kept residual 5-gram overlap above 5%
+            if verify_report.similarity_score > 5.0:
+                from services.model_runtime.grammar_engine import GrammarEngine
+
+                shattered = GrammarEngine.transform_manuscript(
+                    text=text,
+                    task_type="deplagiarize",
+                    level=4,
+                    register=target_register,
+                    freeze_words=active_freeze_words,
+                    seed=max_retries + 1,
+                )
+                norm_sh = normalize_text_inference(shattered)
+                sh_sents = [s.to_dict() for s in segment_sentences_with_offsets(shattered)]
+                sh_rep = await self.plagiarism_engine.analyze(
+                    document_id=f"{document_id}_shatter",
+                    raw_text=shattered,
+                    normalized_text=norm_sh,
+                    sentences=sh_sents,
+                    exclude_bibliography=True,
+                    exclude_quotes=False,
+                )
+                sh_verdict = await self.verifier_gate.verify(
+                    source_text=text,
+                    rewritten_text=shattered,
+                    freeze_words=active_freeze_words,
+                )
+                if sh_rep.similarity_score < verify_report.similarity_score and sh_verdict.passed:
+                    best_rewritten = shattered
+                    best_nli_score = sh_verdict.bidirectional_nli
+                    best_parity = sh_verdict.passed
+                    verify_report = sh_rep
+
             final_sim = verify_report.similarity_score
 
         # 4. Calculate Word Diffs

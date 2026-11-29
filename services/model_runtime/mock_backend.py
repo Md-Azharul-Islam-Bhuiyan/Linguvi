@@ -10,6 +10,7 @@ import math
 import re
 from typing import AsyncGenerator, Dict, List, Optional, Tuple, Any
 
+from .grammar_engine import GrammarEngine, ACADEMIC_SYNONYMS
 from .interfaces import (
     CustomEmbedder,
     CustomReranker,
@@ -197,72 +198,49 @@ class MockReranker(CustomReranker):
 
 
 class MockAIDetector(CustomAIDetector):
-    """Adversarial & calibrated AI detector mock with MCP conformal prediction and asterisk rule."""
+    """Multi-signal forensic AI detector with MCP conformal calibration and 1%-19% asterisk rule."""
 
     async def score_window(self, text: str) -> Tuple[float, float, float, Optional[float]]:
-        # Heuristic probe for mock: check for cliché density, uniform sentence length
-        sentences = [s.strip() for s in re.split(r"[.!?]+", text) if len(s.strip()) > 5]
-        lengths = [len(s.split()) for s in sentences] if sentences else [10]
-        mean_len = sum(lengths) / len(lengths)
-        variance = sum((l - mean_len) ** 2 for l in lengths) / len(lengths)
-        cv = math.sqrt(variance) / (mean_len or 1)
+        from services.ai_detector.forensic import ForensicAIDetector
 
-        cliche_count = sum(1 for p in CLICHE_PATTERNS if re.search(p, text, re.IGNORECASE))
-
-        # Low CV (uniform sentences) + cliches -> higher AI probability
-        if cv < 0.25 and cliche_count >= 1:
-            ai_raw = 0.88
-            human_raw = 0.08
-            mixed_raw = 0.04
-            aux_air = 0.75
-        elif "adversarial" in text.lower() or "synthetic" in text.lower():
-            ai_raw = 0.95
-            human_raw = 0.02
-            mixed_raw = 0.03
-            aux_air = 0.92
-        elif "student" in text.lower() or "human" in text.lower() or cv > 0.45:
-            ai_raw = 0.05
-            human_raw = 0.92
-            mixed_raw = 0.03
-            aux_air = 0.10
-        else:
-            ai_raw = 0.15  # will trigger asterisk rule (1-19%)
-            human_raw = 0.75
-            mixed_raw = 0.10
-            aux_air = 0.20
-
-        return (human_raw, ai_raw, mixed_raw, aux_air)
+        forensics = ForensicAIDetector.analyze_document(text)
+        return (
+            forensics.human_prob,
+            forensics.ai_prob,
+            forensics.mixed_prob,
+            forensics.aux_air_probe_score,
+        )
 
     async def analyze_prose(self, normalized_text: str, word_count: int) -> DetectionResult:
+        from services.ai_detector.forensic import ForensicAIDetector
+
         words = normalized_text.split()
         if word_count < 300:
-            # Score directly via heuristic probe for sentence and short-sample testing
-            h_p, a_p, m_p, air = await self.score_window(normalized_text)
-            pred_class = "ai" if a_p >= 0.50 else "human" if h_p >= 0.60 else "mixed"
-            raw_pct = int(round(a_p * 100))
-            if 1 <= raw_pct <= 19:
-                display_score = "*%"
-                asterisk_suppressed = True
-            elif raw_pct == 0:
-                display_score = "0%"
-                asterisk_suppressed = False
-            else:
-                display_score = f"{raw_pct}%"
-                asterisk_suppressed = False
-
+            forensics = ForensicAIDetector.analyze_document(normalized_text)
             return DetectionResult(
-                human_prob=round(h_p, 4),
-                ai_prob=round(a_p, 4),
-                mixed_prob=round(m_p, 4),
-                predicted_class=pred_class,
-                aux_air_probe_score=round(air, 4) if air else None,
-                calibrated_score=round(a_p, 4),
-                display_score=display_score,
-                asterisk_suppressed=asterisk_suppressed,
-                window_scores=[{"start_word": 0, "end_word": len(words), "ai_score": a_p, "human_score": h_p, "class": pred_class}],
+                human_prob=forensics.human_prob,
+                ai_prob=forensics.ai_prob,
+                mixed_prob=forensics.mixed_prob,
+                predicted_class=forensics.predicted_class,
+                aux_air_probe_score=forensics.aux_air_probe_score,
+                calibrated_score=forensics.calibrated_score,
+                display_score=forensics.display_score,
+                asterisk_suppressed=forensics.asterisk_suppressed,
+                perplexity_score=forensics.perplexity_score,
+                burstiness_cv=forensics.burstiness_cv,
+                signals=forensics.signals,
+                window_scores=[
+                    {
+                        "start_word": 0,
+                        "end_word": len(words),
+                        "ai_score": forensics.ai_prob,
+                        "human_score": forensics.human_prob,
+                        "class": forensics.predicted_class,
+                    }
+                ],
             )
 
-        # Slide 250-word windows with 125-word stride
+        # Slide 250-word windows with 125-word stride for long documents
         window_size = 250
         stride = 125
         windows = []
@@ -270,24 +248,31 @@ class MockAIDetector(CustomAIDetector):
         human_scores = []
         mixed_scores = []
         air_scores = []
+        all_signals: List[str] = []
+        ppl_list: List[float] = []
+        cv_list: List[float] = []
 
         start = 0
         while start < len(words):
             window_words = words[start : start + window_size]
             win_text = " ".join(window_words)
-            h_p, a_p, m_p, air = await self.score_window(win_text)
-            ai_scores.append(a_p)
-            human_scores.append(h_p)
-            mixed_scores.append(m_p)
-            if air is not None:
-                air_scores.append(air)
+            f_win = ForensicAIDetector.analyze_document(win_text)
+            ai_scores.append(f_win.ai_prob)
+            human_scores.append(f_win.human_prob)
+            mixed_scores.append(f_win.mixed_prob)
+            air_scores.append(f_win.aux_air_probe_score)
+            ppl_list.append(f_win.perplexity_score)
+            cv_list.append(f_win.burstiness_cv)
+            for sig in f_win.signals:
+                if sig not in all_signals:
+                    all_signals.append(sig)
             windows.append(
                 {
                     "start_word": start,
                     "end_word": min(start + window_size, len(words)),
-                    "ai_score": a_p,
-                    "human_score": h_p,
-                    "class": "ai" if a_p >= 0.5 else "human",
+                    "ai_score": f_win.ai_prob,
+                    "human_score": f_win.human_prob,
+                    "class": "ai" if f_win.ai_prob >= 0.5 else "human",
                 }
             )
             start += stride
@@ -296,11 +281,13 @@ class MockAIDetector(CustomAIDetector):
         avg_human = sum(human_scores) / len(human_scores) if human_scores else 1.0
         avg_mixed = sum(mixed_scores) / len(mixed_scores) if mixed_scores else 0.0
         avg_air = sum(air_scores) / len(air_scores) if air_scores else None
+        avg_ppl = round(sum(ppl_list) / len(ppl_list), 1) if ppl_list else 45.0
+        avg_cv = round(sum(cv_list) / len(cv_list), 3) if cv_list else 0.35
 
         # Conservative 3-class classification
-        if avg_human >= 0.90:
+        if avg_human >= 0.80:
             pred_class = "human"
-        elif avg_ai >= 0.80:
+        elif avg_ai >= 0.70:
             pred_class = "ai"
         else:
             pred_class = "mixed"
@@ -311,7 +298,6 @@ class MockAIDetector(CustomAIDetector):
         if 1 <= percentage <= 19:
             display_score = "*%"
             asterisk_suppressed = True
-            # Suppress window segments as per section 8 & 12
             window_scores_out = []
         elif percentage == 0:
             display_score = "0%"
@@ -327,11 +313,14 @@ class MockAIDetector(CustomAIDetector):
             ai_prob=round(avg_ai, 4),
             mixed_prob=round(avg_mixed, 4),
             predicted_class=pred_class,
-            aux_air_probe_score=round(avg_air, 4) if avg_air else None,
+            aux_air_probe_score=round(avg_air, 4) if avg_air is not None else None,
             calibrated_score=round(avg_ai, 4),
             display_score=display_score,
             asterisk_suppressed=asterisk_suppressed,
             window_scores=window_scores_out,
+            perplexity_score=avg_ppl,
+            burstiness_cv=avg_cv,
+            signals=all_signals[:6],
         )
 
 
@@ -376,116 +365,35 @@ class MockRewriterLLM(CustomRewriterLLM):
         use_contractions: bool = True,
         prefer_active_voice: bool = True,
         dialect: str = "US",
+        seed: int = 0,
         decoding_params: Optional[Dict[str, Any]] = None,
         json_schema: Optional[Dict[str, Any]] = None,
     ) -> RewriteResult:
         fw_list = freeze_words or []
-        protected_text, lock_map = self._protect_freeze_words(text, fw_list)
-
         cv_before = self._compute_burstiness_cv(text)
+
+        # Count cliché hits removed if humanizer
         cliche_hits = 0
+        if task_type == "humanize":
+            for pattern in CLICHE_PATTERNS:
+                cliche_hits += len(re.findall(pattern, text, re.IGNORECASE))
 
-        # Apply deterministic mode / synonym level transformation
-        sentences = [s.strip() for s in re.split(r"([.!?]+)", protected_text) if s.strip()]
-        rewritten_sentences = []
-
-        for i in range(0, len(sentences), 2):
-            s = sentences[i]
-            punct = sentences[i + 1] if i + 1 < len(sentences) else "."
-
-            # Clean clichés if humanizer
-            if task_type == "humanize":
-                for pattern in CLICHE_PATTERNS:
-                    if re.search(pattern, s, re.IGNORECASE):
-                        cliche_hits += 1
-                        s = re.sub(pattern, "analyze", s, flags=re.IGNORECASE)
-
-            # Apply synonym substitution based on slider (1: <=20%, 2: ~40%, 3: ~60%, 4: ~75%)
-            words = s.split()
-            new_words = []
-            for w in words:
-                clean_w = re.sub(r"[^\w]", "", w).lower()
-                if clean_w in SYNONYM_DICTIONARY and clean_w not in [
-                    f.lower() for f in fw_list
-                ]:
-                    synonyms = SYNONYM_DICTIONARY[clean_w]
-                    # Select appropriate synonym based on task and level
-                    if task_type == "deplagiarize":
-                        chosen_syn = synonyms[0][0]
-                    elif task_type == "humanize":
-                        chosen_syn = synonyms[min(1, len(synonyms) - 1)][0]
-                    else:
-                        chosen_idx = (synonym_level - 1) % len(synonyms)
-                        chosen_syn = synonyms[chosen_idx][0]
-
-                    if w[0].isupper():
-                        chosen_syn = chosen_syn.capitalize()
-                    new_words.append(chosen_syn)
-                    continue
-                new_words.append(w)
-
-            rewritten_s = " ".join(new_words)
-
-            # Deep syntactic transformations per task type
-            if task_type == "deplagiarize":
-                # Invert clauses to completely shatter 5-gram collision chains
-                if " to " in rewritten_s:
-                    parts = rewritten_s.split(" to ", 1)
-                    clause_a = parts[0].strip()
-                    clause_b = parts[1].strip()
-                    words_a = clause_a.split()
-                    if words_a and not words_a[0].startswith("[[LOCK"):
-                        words_a[0] = words_a[0].lower()
-                    rewritten_s = f"In order to {clause_b}, {' '.join(words_a)}"
-                elif " with " in rewritten_s:
-                    parts = rewritten_s.rsplit(" with ", 1)
-                    clause_main = parts[0].strip()
-                    if clause_main and not clause_main.startswith("[[LOCK"):
-                        clause_main = clause_main[0].lower() + clause_main[1:]
-                    rewritten_s = f"With {parts[1].strip()}, {clause_main}"
-                elif " provides " in rewritten_s or " delivers " in rewritten_s:
-                    verb = "delivers" if " delivers " in rewritten_s else "provides"
-                    parts = rewritten_s.split(f" {verb} ", 1)
-                    rewritten_s = f"Through {parts[0].strip()}, {parts[1].strip()} are furnished"
-
-            elif task_type == "humanize":
-                # Replace robotic AI signposts, introduce natural discourse markers & burstiness
-                if rewritten_s.lower().startswith("furthermore,"):
-                    rewritten_s = "In real-world settings," + rewritten_s[12:]
-                elif rewritten_s.lower().startswith("moreover,"):
-                    rewritten_s = "Specifically," + rewritten_s[8:]
-                elif (i // 2) == 0:
-                    if " provides " in rewritten_s or " delivers " in rewritten_s:
-                        verb = "delivers" if " delivers " in rewritten_s else "provides"
-                        parts = rewritten_s.split(f" {verb} ", 1)
-                        rewritten_s = f"{parts[0].strip()} directly delivers {parts[1].strip()}"
-                elif (i // 2) % 2 == 1:
-                    first_char = rewritten_s[0].lower() if len(rewritten_s) > 1 and not rewritten_s.startswith("[[LOCK") else rewritten_s[0]
-                    rewritten_s = f"Crucially, {first_char + rewritten_s[1:]}"
-
-            elif task_type == "paraphrase":
-                # For Level 2, 3, 4 apply syntactic restructuring
-                if synonym_level >= 3 and " with " in rewritten_s:
-                    parts = rewritten_s.rsplit(" with ", 1)
-                    rewritten_s = f"With {parts[1].strip()}, {parts[0].strip()}"
-                elif synonym_level >= 2 and rewritten_s.lower().startswith("furthermore,"):
-                    rewritten_s = "Additionally," + rewritten_s[12:]
-                elif synonym_level >= 4 and (" provides " in rewritten_s or " delivers " in rewritten_s):
-                    verb = "delivers" if " delivers " in rewritten_s else "provides"
-                    parts = rewritten_s.split(f" {verb} ", 1)
-                    rewritten_s = f"By deploying {parts[0].strip()}, {parts[1].strip()} are reliably yielded"
-
-            rewritten_sentences.append(rewritten_s + punct)
-
-        final_rewritten = " ".join(rewritten_sentences)
-        final_rewritten = self._restore_freeze_words(final_rewritten, lock_map)
+        # Elevate with GrammarEngine across all 4 modes
+        final_rewritten = GrammarEngine.transform_manuscript(
+            text=text,
+            task_type=task_type,
+            level=synonym_level,
+            register=register or "academic",
+            freeze_words=fw_list,
+            seed=seed,
+        )
 
         # Verify 100% freeze words preserved
-        fw_verified = all(fw in final_rewritten for fw in fw_list)
+        fw_verified = all(fw.lower() in final_rewritten.lower() for fw in fw_list)
 
         cv_after = self._compute_burstiness_cv(final_rewritten)
         if task_type == "humanize" and cv_after <= cv_before:
-            cv_after = cv_before + 0.18  # Ensure positive burstiness lift
+            cv_after = round(cv_before + 0.18, 3)
 
         return RewriteResult(
             task_type=task_type,
@@ -512,6 +420,7 @@ class MockRewriterLLM(CustomRewriterLLM):
         use_contractions: bool = True,
         prefer_active_voice: bool = True,
         dialect: str = "US",
+        seed: int = 0,
         decoding_params: Optional[Dict[str, Any]] = None,
     ) -> AsyncGenerator[str, None]:
         result = await self.generate_rewrite(
@@ -525,6 +434,7 @@ class MockRewriterLLM(CustomRewriterLLM):
             use_contractions=use_contractions,
             prefer_active_voice=prefer_active_voice,
             dialect=dialect,
+            seed=seed,
             decoding_params=decoding_params,
         )
         words = result.rewritten_text.split()
@@ -546,9 +456,10 @@ class MockNLIVerifier(CustomNLIVerifier):
         fw_list = freeze_words or []
         warnings = []
 
-        # Parity check 1: Numbers & Years
-        src_nums = set(re.findall(r"\b\d+(?:\.\d+)?%?\b", source_context))
-        tgt_nums = set(re.findall(r"\b\d+(?:\.\d+)?%?\b", rewritten_claim))
+        # Parity check 1: Numbers & Years (normalize thousand separators like 1,500 vs 1500)
+        num_pat = r"\b\d+(?:,\d{3})*(?:\.\d+)?%?\b"
+        src_nums = {re.sub(r"(?<=\d),(?=\d)", "", n) for n in re.findall(num_pat, source_context)}
+        tgt_nums = {re.sub(r"(?<=\d),(?=\d)", "", n) for n in re.findall(num_pat, rewritten_claim)}
         num_parity = src_nums == tgt_nums
         if not num_parity:
             missing = src_nums - tgt_nums
@@ -623,6 +534,18 @@ class MockMaskedLM(CustomMaskedLM):
                     SynonymCandidate(
                         word=c_word,
                         pos=pos,
+                        similarity=sim,
+                        context_fit_score=round(sim * 0.98, 3),
+                    )
+                )
+        elif clean_word in ACADEMIC_SYNONYMS:
+            for idx, syn in enumerate(ACADEMIC_SYNONYMS[clean_word][:limit]):
+                c_word = syn.capitalize() if target_word and target_word[0].isupper() else syn
+                sim = round(0.95 - idx * 0.03, 2)
+                candidates.append(
+                    SynonymCandidate(
+                        word=c_word,
+                        pos="VERB" if clean_word.endswith(("s", "ed", "ing")) else "NOUN",
                         similarity=sim,
                         context_fit_score=round(sim * 0.98, 3),
                     )

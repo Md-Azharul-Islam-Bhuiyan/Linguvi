@@ -30,6 +30,9 @@ class DetectionResult(BaseModel):
     display_score: str  # "0%", "*%", or "20%"-"100%"
     asterisk_suppressed: bool = False
     window_scores: List[Dict[str, Any]] = Field(default_factory=list)
+    perplexity_score: float = 45.0
+    burstiness_cv: float = 0.35
+    signals: List[str] = Field(default_factory=list)
 
 
 class RewriteResult(BaseModel):
@@ -118,6 +121,7 @@ class CustomRewriterLLM(ABC):
         use_contractions: bool = True,
         prefer_active_voice: bool = True,
         dialect: str = "US",
+        seed: int = 0,
         decoding_params: Optional[Dict[str, Any]] = None,
         json_schema: Optional[Dict[str, Any]] = None,
     ) -> RewriteResult:
@@ -137,6 +141,7 @@ class CustomRewriterLLM(ABC):
         use_contractions: bool = True,
         prefer_active_voice: bool = True,
         dialect: str = "US",
+        seed: int = 0,
         decoding_params: Optional[Dict[str, Any]] = None,
     ) -> AsyncGenerator[str, None]:
         """Streams incremental SSE token deltas."""

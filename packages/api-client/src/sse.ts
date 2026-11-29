@@ -2,7 +2,7 @@
  * Platform-injectable SSE transport supporting standard window.fetch and expo/fetch.
  */
 
-export type FetchFunction = typeof fetch;
+export type FetchFunction = (input: string, init?: RequestInit) => Promise<Response>;
 
 export interface SSETransportOptions {
   customFetch?: FetchFunction;
@@ -13,7 +13,16 @@ export async function* streamSSEEvents(
   options: RequestInit,
   customFetch?: FetchFunction
 ): AsyncGenerator<string, void, unknown> {
-  const fetchFn = customFetch || fetch;
+  const fetchFn: FetchFunction = (targetUrl: string, init?: RequestInit) => {
+    const targetThis = typeof window !== "undefined" ? window : globalThis;
+    if (customFetch) {
+      return customFetch.call(targetThis, targetUrl, init);
+    }
+    if (typeof window !== "undefined" && typeof window.fetch === "function") {
+      return window.fetch.call(window, targetUrl, init);
+    }
+    return globalThis.fetch(targetUrl, init);
+  };
   const response = await fetchFn(url, {
     ...options,
     headers: {

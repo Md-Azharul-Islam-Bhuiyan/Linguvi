@@ -77,6 +77,7 @@ class AISegmentDTO(BaseModel):
     classification: str
     score: float
     sentence_index: Optional[int] = None
+    reasons: List[str] = Field(default_factory=list)
 
 
 class AIDetectResponse(BaseModel):
@@ -92,6 +93,9 @@ class AIDetectResponse(BaseModel):
     reliability_band: str
     segment_spans: List[AISegmentDTO]
     human_review_disclaimer: str
+    perplexity_score: float = 45.0
+    burstiness_cv: float = 0.35
+    signals: List[str] = Field(default_factory=list)
 
 
 # Paraphrase Schemas
@@ -129,7 +133,9 @@ class ParaphraseResponseDTO(BaseModel):
 # Humanizer Schemas
 class HumanizeRequest(BaseModel):
     text: str
-    target_register: str = Field("academic", description="'academic' | 'professional' | 'editorial' | 'conversational'")
+    target_register: str = Field("academic", description="'academic' | 'professional' | 'editorial' | 'conversational' | 'aggressive_bypass'")
+    level: int = Field(2, ge=1, le=4, description="Intensity level from 1 to 4")
+    seed: int = Field(0, description="Cycle seed / variation attempt index")
     freeze_words: List[str] = Field(default_factory=list)
 
 

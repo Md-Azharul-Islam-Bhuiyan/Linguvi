@@ -39,6 +39,8 @@ class HumanizerEngine:
         self,
         text: str,
         register: str = "academic",
+        level: int = 2,
+        seed: int = 0,
         freeze_words: Optional[List[str]] = None,
         max_retries: int = 2,
     ) -> HumanizeResponse:
@@ -51,9 +53,10 @@ class HumanizerEngine:
                 text=text,
                 task_type="humanize",
                 mode="humanizer",
-                synonym_level=2,
+                synonym_level=level,
                 register=register,
                 freeze_words=freeze_words,
+                seed=seed + attempt,
             )
 
             last_verdict = await self.verifier_gate.verify(
@@ -97,14 +100,17 @@ class HumanizerEngine:
         self,
         text: str,
         register: str = "academic",
+        level: int = 2,
+        seed: int = 0,
         freeze_words: Optional[List[str]] = None,
     ) -> AsyncGenerator[str, None]:
         async for chunk in self.rewriter_llm.stream_rewrite(
             text=text,
             task_type="humanize",
             mode="humanizer",
-            synonym_level=2,
+            synonym_level=level,
             register=register,
             freeze_words=freeze_words,
+            seed=seed,
         ):
             yield chunk

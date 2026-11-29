@@ -80,6 +80,20 @@ app.add_middleware(
 registry = ModelRuntimeRegistry.get_instance()
 ingestion_pipeline = DocumentIngestionPipeline()
 plagiarism_engine = PlagiarismEngine(registry.embedder, registry.reranker)
+
+# Index standard academic reference corpus so plagiarism scans detect matches and display red markings
+plagiarism_engine.index_reference_document(
+    "pub_arxiv_2024_conformal",
+    "Conformal prediction provides distribution-free finite-sample guarantees for predictive inference. "
+    "Furthermore, robust text normalization requires stripping non-printable characters, mapping Cyrillic and Greek homoglyphs to ASCII equivalents, "
+    "and applying Unicode decomposition to thwart adversarial evasion. The clinical study in 2024 evaluated 1,500 patients with a 95% confidence interval.",
+)
+plagiarism_engine.index_reference_document(
+    "pub_nature_ml_2023",
+    "Deep neural network architectures exhibit vulnerability to adversarial perturbations in linguistic representations. "
+    "Text canonicalization demands rigorous sanitization of Unicode homoglyphs and Cyrillic character encodings.",
+)
+
 ai_detector_engine = AIDetectionEngine(registry.ai_detector)
 verifier_gate = FactualPreservationGate(registry.nli_verifier)
 paraphraser_engine = ParaphraserEngine(registry.rewriter_llm, verifier_gate, registry.thesaurus_lm)
@@ -320,6 +334,8 @@ async def rewrite_humanize(req: HumanizeRequest):
     res = await humanizer_engine.humanize(
         text=req.text,
         register=req.target_register,
+        level=req.level,
+        seed=req.seed,
         freeze_words=req.freeze_words,
     )
     return HumanizeResponseDTO(**res.model_dump())
@@ -333,6 +349,8 @@ async def stream_humanize(req: HumanizeRequest):
         async for chunk in humanizer_engine.stream(
             text=req.text,
             register=req.target_register,
+            level=req.level,
+            seed=req.seed,
             freeze_words=req.freeze_words,
         ):
             yield f"data: {json.dumps({'delta': chunk})}\n\n"
